@@ -1,0 +1,37 @@
+// 截取改造后的界面截图（手机视口），与 tests/baseline/original-run/screenshots 中的原版截图对照。
+// 用法：开发服务器运行时执行 node tests/e2e/after-shots.js
+const { chromium } = require('playwright')
+const fs = require('fs')
+const path = require('path')
+
+;(async () => {
+  const out = path.join(__dirname, '..', 'baseline', 'after-run', 'screenshots')
+  fs.mkdirSync(out, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'zh-CN' })
+  const page = await context.newPage()
+  await page.goto(process.env.BASE_URL || 'http://localhost:8080/tweezel/')
+  await page.waitForSelector('.tw-fab')
+  await page.click('.tw-fab')
+  await page.fill('dialog#create-modal input', '黑鸦领')
+  await page.click('dialog#create-modal .btn-success')
+  await page.click('a[href^="/tweezel/story/"]')
+  await page.waitForSelector('a[href*="/edit/"]')
+  await page.screenshot({ path: path.join(out, 'after-passages-360.png') })
+  await page.click('a[href*="/edit/"]:has-text("start")')
+  await page.waitForSelector('.cm-content')
+  await page.click('.cm-content')
+  await page.keyboard.press('Control+A')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.insertText('你推开吱呀作响的木门，屋内的喧闹声扑面而来。'.repeat(6) + '\n\n<<if $gold gte 10>>\n你的钱袋沉甸甸的。\n<<else>>\n你的钱袋空空如也。\n<</if>>\n\n[[酒馆]] [[铁匠铺]]')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: path.join(out, 'after-editor-360.png') })
+  await page.click('header button[aria-label="标签"]')
+  await page.click('#additional-modal .tab:has-text("显示")')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: path.join(out, 'after-editor-settings-360.png') })
+  await browser.close()
+})().catch((error) => {
+  console.error('SHOTS_FAILED ' + String((error && error.message) || error).split('\n')[0])
+  process.exitCode = 1
+})
