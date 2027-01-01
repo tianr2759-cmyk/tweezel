@@ -1,94 +1,20 @@
-import { defineStore } from "pinia";
+// 工程数据仓库。只保存故事（工程）本身；设置在 stores/settings.js，故事格式在 stores/formats.js。
+// 持久化由 services/storage 负责（防抖自动保存），因此这里不再使用同步的整库持久化。
 
-export const storyData = defineStore({
-  id: "story",
+import { defineStore } from 'pinia'
+
+export const storyData = defineStore('story', {
+  id: 'story',
   state: () => ({
-    counter: 0,
-    storyId: 0,
     story: [],
-    group: [],
-    groupState: "",
-    playState: "play",
-    isWrap: false,
-    askInstall: true,
-    detectErrPassage: true,
-    innerHeight: 0,
-    playedStory: [],
-    codeDarkTheme: true,
-    theme: "business",
-    themeList: [
-      "garden",
-      "business",
-      "wireframe",
-      "black",
-      "valentine",
-      "retro",
-      "fantasy",
-      "pastel",
-      "autumn",
-      "winter",
-    ],
-    storyFormatList: [
-      {
-        name: "Chapbook 2",
-        val: "chapbook-2",
-        finishGet: false,
-      },
-      {
-        name: "Chapbook 1",
-        val: "chapbook-1",
-        finishGet: false,
-      },
-      {
-        name: "Harlowe 3",
-        val: "harlowe-3",
-        finishGet: false,
-      },
-      {
-        name: "Harlowe 2",
-        val: "harlowe-2",
-        finishGet: false,
-      },
-      {
-        name: "Harlowe ",
-        val: "harlowe-1",
-        finishGet: false,
-      },
-      {
-        name: "Snowman 2",
-        val: "snowman-2",
-        finishGet: false,
-      },
-      {
-        name: "Snowman 1",
-        val: "snowman-1",
-        finishGet: false,
-      },
-      {
-        name: "SugarCube 2",
-        val: "sugarcube-2",
-        finishGet: false,
-      },
-      // {
-      //   name : 'SugarCube 1.0.35',
-      //   val : 'sugarcube-1'
-      //   finishGet: false,
-      // },
-      {
-        name: "Custom",
-        val: "custom",
-      },
-    ],
-    maxStorage: 0,
-    currentStorage: 0,
+    playState: 'play'
   }),
-  getters: {
-    doubleCount: (state) => state.counter * 2,
-  },
   actions: {
-    increment() {
-      this.counter++;
+    indexOfIfid(ifid) {
+      return this.story.findIndex((s) => s.ifid === ifid)
     },
-  },
-  persist: true,
-});
+    replaceAll(stories) {
+      this.story = stories
+    }
+  }
+})

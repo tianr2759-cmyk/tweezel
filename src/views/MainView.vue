@@ -1,487 +1,349 @@
+// 工程列表：新建、搜索、排序、删除，以及全局设置（界面 / 编辑器 / 数据 / 导入导出）。
 <script setup>
-import { ref, computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import draggable from 'vuedraggable'
-import { createToaster } from "@meforma/vue-toaster";
 import { storyData } from '@/stores/story'
+import { useSettings } from '@/stores/settings'
+import { createStory } from '@/services/storyModel'
+import { parseBackup, parseTweeFile, mergeStories } from '@/services/importExport'
+import { downloadAllStories } from '@/services/backup'
+import { describeValidationErrors, describeWarnings } from '@/services/messages'
+import { compact, formatBytes } from '@/services/text'
+import { storageEstimate } from '@/services/storage/browser'
+import { setLocale } from '@/i18n'
+import { confirm } from '@/composables/confirm'
+import { useInstallPrompt } from '@/composables/install'
+import { session, saveStatus } from '@/services/session'
+import { toast } from '@/services/toast'
+import AppNavbar from '@/components/AppNavbar.vue'
+import SaveStatus from '@/components/SaveStatus.vue'
+import EditorSettings from '@/components/EditorSettings.vue'
+
+const { t, locale } = useI18n()
 const story = storyData()
+const settings = useSettings()
+const { prompt: installPrompt, promptInstall } = useInstallPrompt()
+const touch = () => session.touch && session.touch()
+
 const storyName = ref('')
-const isNew = ref(false)
-const mode = ref('story')
-const storyList = ref(story.story)
-const themeList = ref(story.themeList)
-// const storageStatus = ref(false)
+const search = ref('')
+const settingTab = ref('interface')
+const estimate = ref(null)
 const loadStoryTwee = ref(null)
 const loadStory = ref(null)
 const loadWholeStory = ref(null)
-const installPromptMain = ref(null)
-const toaster = createToaster({
-  position : 'top',
-  duration : 2000,
-  dismissible : true
-});
-let search = ref('')
 
-story.groupState = ""
+const THEME_LIST = ['garden', 'business', 'wireframe', 'black', 'valentine', 'retro', 'fantasy', 'pastel', 'autumn', 'winter']
+const SETTING_TABS = [
+  { id: 'interface', label: 'settings.tabInterface' },
+  { id: 'editor', label: 'settings.tabEditor' },
+  { id: 'data', label: 'settings.tabData' },
+  { id: 'import', label: 'settings.tabImport' }
+]
 
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  installPromptMain.value = e;
-});
+const filteredStory = computed(() => {
+  if (search.value === '') return story.story
+  const query = compact(search.value)
+  return story.story.filter((item) => compact(item.title).includes(query))
+})
 
-window.addEventListener("appinstalled", () => {
-  installPromptMain.value = null;
-});
+watch(() => settings.locale, (value) => setLocale(value))
 
-function refreshStory() {
-  story.themeList = [
-    "garden",
-    "business",
-    "wireframe",
-    "black",
-    "valentine",
-    "retro",
-    "fantasy",
-    "pastel",
-    "autumn",
-    "winter",
-  ]
-  toaster.show(`Refresh The App To See The Changes...`, {type : 'success'})
+const storageInfo = computed(() => (session.storage ? session.storage.info : null))
+const storageLabel = computed(() => (storageInfo.value && storageInfo.value.backend === 'idb' ? t('settings.storageIdb') : t('settings.storageLs')))
+const lastSavedText = computed(() => (saveStatus.lastSavedAt ? t('save.lastSaved', { time: new Date(saveStatus.lastSavedAt).toLocaleTimeString(locale.value) }) : t('save.neverSaved')))
+const usageText = computed(() => (estimate.value ? t('settings.usage', { used: formatBytes(estimate.value.usage), quota: formatBytes(estimate.value.quota) }) : t('settings.usageUnknown')))
+
+const openModal = (id) => {
+  const element = document.getElementById(id)
+  if (element && !element.open) element.showModal()
+}
+const closeModal = (id) => {
+  const element = document.getElementById(id)
+  if (element && element.open) element.close()
 }
 
-function uuidv4() {
-  return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
-    (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
-  );
-}
-
-function generateIFID() {
-  return uuidv4().toString().toUpperCase()
-}
-
-function createStory() {
-  if (storyName.value.length < 1) {
-    toaster.show(`Story Name Is Required...`, {type : 'error'})
-  } else {
-    let ifid = generateIFID()
-    let newStory = {
-      title : storyName.value,
-      ifid : ifid,
-      startNode : '1',
-      userStyle : '/* Design Your Styling In Here */',
-      userScript : '// Type Your Own Javascript In Here',
-      storyformats : 'sugarcube-2',
-      imageList: [],
-      customFormatUrl: '',
-      passage : [
-        {
-          name : 'start',
-          pid : '1',
-          data : `This Is Your Start Passage.
-Quick Tips.
-To Add Link / Ways To Other Passage Use
-[[about]] <- This Display "about", When Clicked Go To "about" Passage.
-[[This Is About|about]] <- This Display "This Is About", When Clicked Go To "about" Passage.`
-        },
-        {
-          name : 'about',
-          pid : '2',
-          data : `This Is Your About Passage
-Try To Link From Here To "start" Just Use Like In The [[start]] Passage.
-Beware Of Passage Link That Leads To Nowhere !. Like This -> [[pit]] Or [[Go To Pit|pit]].
-To Fix That, Try To Add A New Passage And Name It "pit".`
-        }
-      ]
-    }
-    story.story.push(newStory)
-    isNew.value = false
-    storyName.value = ''
+function create() {
+  const title = storyName.value.trim()
+  if (title.length < 1) {
+    toast.error(t('home.nameRequired'))
+    return
   }
+  story.story.push(createStory(title, { start: t('starter.start'), about: t('starter.about') }))
+  touch()
+  storyName.value = ''
+  closeModal('create-modal')
 }
 
-function deleteStory(index) {
-  story.story = storyList.value.filter((onePassage) =>
-    onePassage.ifid !== index
-  )
-  storyList.value = story.story
+async function deleteStory(ifid) {
+  const target = story.story.find((item) => item.ifid === ifid)
+  if (!target) return
+  const ok = await confirm({
+    title: t('common.delete'),
+    message: t('home.deleteConfirm', { title: target.title }),
+    confirmText: t('common.delete'),
+    cancelText: t('common.cancel'),
+    danger: true
+  })
+  if (!ok) return
+  story.story = story.story.filter((item) => item.ifid !== ifid)
+  touch()
+  toast.success(t('home.deleted'))
 }
 
-function checkLegit(data) {
-  let legit = false
-  if (data.title && data.ifid && data.startNode && data.passage) {
-    legit = true
+async function selectTab(id) {
+  settingTab.value = id
+  if (id === 'data') estimate.value = await storageEstimate()
+}
+
+async function saveNow() {
+  if (session.flush) await session.flush()
+}
+
+function backupAll() {
+  downloadAllStories(story.story)
+  toast.success(t('settings.backupDone'))
+}
+
+function readFile(input, handler) {
+  const file = input && input.files && input.files[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = (event) => handler(String(event.target.result))
+  reader.onerror = () => toast.error(t('settings.importReadFailed'))
+  reader.readAsText(file)
+  input.value = ''
+}
+
+const importTwee = () => readFile(loadStoryTwee.value, (text) => applyImport(parseTweeFile(text)))
+const importBackup = () => readFile(loadStory.value, (text) => applyImport(parseBackup(text)))
+const importAll = () => readFile(loadWholeStory.value, (text) => applyImport(parseBackup(text)))
+
+function reportImportError(error) {
+  if (error.code === 'not_json') toast.error(t('settings.importNotJson'))
+  else if (error.code === 'empty') toast.error(t('settings.importEmpty'))
+  else if (error.code === 'no_passages') toast.error(t('settings.importTweeEmpty'))
+  else toast.error(t('settings.importInvalidDetail', { reason: describeValidationErrors(error.errors) }))
+}
+
+// 先完整校验，再一次性替换整个列表；任何一步失败都不会破坏已有工程。
+async function applyImport(result) {
+  if (!result.ok) {
+    reportImportError(result.error)
+    return
   }
-  return legit
-}
-
-function readDataTwee() {
-  let file_to_read = document.getElementById("tweefileinput").files[0]
-  if (file_to_read != undefined) {
-    let fileread = new FileReader()
-    fileread.onload = function(e) {
-      let content = e.target.result
-      const thePassage = content.split("::")
-      let newStory = {
-        title : '',
-        ifid : '',
-        startNode : '1',
-        userStyle : '',
-        userScript : '',
-        storyformats : 'sugarcube-2',
-        imageList: [],
-        customFormatUrl: '',
-        passage : [],
+  const { stories: merged, replaced } = mergeStories(story.story, result.stories)
+  if (replaced.length > 0) {
+    const ok = await confirm({
+      title: t('settings.loadBackup'),
+      message: t('settings.replaceConfirm', { count: replaced.length }),
+      confirmText: t('common.confirm'),
+      cancelText: t('common.cancel')
+    })
+    if (!ok) return
+    for (const ifid of replaced) {
+      const current = story.story.find((item) => item.ifid === ifid)
+      try {
+        await session.history.snapshot(current, { type: 'safety', label: t('history.typeSafety') })
+      } catch (e) {
+        // 保护版本创建失败不阻断导入
       }
-      thePassage.map((e, index) => {
-        let passage = {
-          name : '',
-          pid : String(index),
-          data : ``,
-          tags : '',
-        }
-        const theString = String(e).trim()
-        const metaData = theString.split('\n')[0]
-        let findTag = metaData.match(/\[[\s\S]*?\]/gi)
-        let theTitle = metaData.split('{')[0].split('[')[0].trim()
-        let theTags = ''
-        let theData = theString.split(metaData+'\n').join('')
-        if (findTag) {
-          findTag.map((e) => {
-            let oldSrc = e.split("[").join("").slice(0, -1).trim()
-            theTags = oldSrc
-          })
-        }
-        passage.data = String(theData)
-        passage.tags = theTags
-        passage.name = theTitle
-        if (passage.name == 'StoryTitle') {
-          newStory.title = passage.data
-        } else if (passage.name == 'StoryData') {
-          const parsedData = JSON.parse(passage.data)
-          newStory.ifid = parsedData.ifid
-          newStory.startNode = parsedData.start
-        } else if (passage.name == 'StoryScript') {
-          newStory.userScript = passage.data
-        } else if (passage.name == 'StoryStylesheet') {
-          newStory.userStyle = passage.data
-        } else {
-          if (passage.name.length > 0) {
-            newStory.passage.push(passage)
-          }
-        }
-      })
-      let done = false
-      newStory.passage.map((e) => {
-        if (e.name === newStory.startNode && !done) {
-          done = true
-          newStory.startNode = e.pid
-        }
-      })
-      story.story.push(newStory)
     }
-    fileread.readAsText(file_to_read)
   }
-}
-
-function readData() {
-  let file_to_read = document.getElementById("jsonfileinput").files[0]
-  if (file_to_read != undefined) {
-    let fileread = new FileReader()
-    fileread.onload = function(e) {
-      let content = e.target.result
-      let storyData = JSON.parse(content)
-      if (checkLegit(storyData)) {
-        const found = story.story.find(story => story.ifid == storyData.ifid);
-        if (found) {
-          deleteStory(storyData.ifid)
-        }
-        story.story.push(storyData)
-      } else {
-        toaster.error(`Wrong File To Read...`)
-      }
-      mode.value = 'story'
-    }
-    fileread.readAsText(file_to_read)
+  story.story = merged
+  touch()
+  if (session.flush) await session.flush()
+  toast.success(t('settings.importDone', { count: result.stories.length }))
+  if (replaced.length > 0) toast.info(t('settings.importReplaced', { count: replaced.length }))
+  if (result.warnings && result.warnings.length > 0) {
+    toast.warning(t('settings.importWarnings', { details: describeWarnings(result.warnings, result.stories) }))
   }
-}
-
-function readWholeData() {
-  let file_to_read = document.getElementById("jsonwholestoryfileinput").files[0]
-  if (file_to_read != undefined) {
-    let fileread = new FileReader()
-    fileread.onload = function(e) {
-      let content = e.target.result
-      let storyData = JSON.parse(content)
-      if (storyData.length > 0) {
-        for (let i = 0;i < storyData.length;i++) {
-          if (checkLegit(storyData[i])) {
-            const found = story.story.find(story => story.ifid == storyData[i].ifid);
-            if (found) {
-              deleteStory(storyData[i].ifid)
-            }
-            story.story.push(storyData[i])
-          } else {
-            toaster.error(`Wrong File To Read...`)
-          }
-        }
-      }
-      mode.value = 'story'
-    }
-    fileread.readAsText(file_to_read)
-  }
-}
-
-function changeTheme(data) {
-  story.theme = data.target.value
-}
-
-const cleaningString = (text) => {
-  const str = text
-  const replaced = str.replace(/[^a-z0-9]/gi, '_');
-  return replaced
-}
-
-// const writeFile = async (blob, filename) => {
-//   write_blob({
-//     path: "Global_Backup/"+filename,
-//     directory: Directory.External,
-//     blob: blob,
-//     recursive: true,
-//     on_fallback() {
-//       toaster.error(`Failed...`)
-//     }
-//   }).then(function () {
-//     toaster.success(`Done...`)
-//   });
-// };
-
-function download(filename, text) {
-  const new_filename = cleaningString(filename)
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const d = new Date();
-  // const blob = new Blob([text], { type : 'plain/text' });
-  const fileName = new_filename+'_'+d.getDate()+'_'+months[d.getMonth()]+'_'+d.getFullYear()+'.tweezeldata'
-  var element = document.createElement('a');
-  element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
-  element.setAttribute('download', fileName);
-  element.style.display = 'none';
-  document.body.appendChild(element);
-  element.click();
-  document.body.removeChild(element);
-  toaster.success(`Done...`)
-}
-
-let filteredStory = computed(() =>
-  search.value === ''
-    ? storyList.value
-    : storyList.value.filter((oneStory) =>
-      oneStory.title
-        .toLowerCase()
-        .replace(/\s+/g, '')
-        .includes(search.value.toLowerCase().replace(/\s+/g, ''))
-      )
-)
-
-const changeDetectPassage = (data) => {
-  story.detectErrPassage = data
-}
-const changeCodeDarkTheme = (data) => {
-  story.codeDarkTheme = data
-}
-// Opening Modal...
-const openCreateModal = () => {
-  document.getElementById("create-modal").showModal()
-}
-const openSettingModal = () => {
-  document.getElementById("setting-modal").showModal()
-}
-const openAboutModal = () => {
-  document.getElementById("about-modal").showModal()
 }
 </script>
 
 <template>
-  <div class="flex flex-col h-screen" :style='{height: story.innerHeight + "px"}'>
-    <div class="navbar bg-primary shadow-lg text-primary-content">
-      <div class='flex-1'>
-        <button class="btn btn-ghost normal-case text-xl">TweezeL</button>
-      </div>
-      <div class="dropdown dropdown-bottom dropdown-end">
-        <div tabindex="0" role="button" class="btn btn-ghost btn-square m-1">
-          <svg fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"></path></svg>
+  <div class="relative flex flex-col h-full min-h-0">
+    <AppNavbar :back="false" :title="$t('app.name')">
+      <template #actions>
+        <div class="dropdown dropdown-bottom dropdown-end">
+          <div tabindex="0" role="button" class="btn btn-ghost btn-square" :aria-label="$t('common.more')">
+            <svg fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"></path></svg>
+          </div>
+          <ul class="dropdown-content z-[1] menu p-2 rounded-box shadow-xl bg-base-100 text-base-content mt-2 w-40">
+            <li><button class="min-h-[44px]" @click="openModal('setting-modal')">{{ $t('home.setting') }}</button></li>
+            <li><button class="min-h-[44px]" @click="openModal('about-modal')">{{ $t('home.about') }}</button></li>
+            <li v-if="installPrompt"><button class="min-h-[44px]" @click="promptInstall()">{{ $t('home.install') }}</button></li>
+          </ul>
         </div>
-        <ul class="dropdown-content z-[1] menu p-2 rounded-box shadow-xl bg-primary mt-4">
-          <li class="p-1"><button @click='openSettingModal()'>Setting</button></li>
-          <li class="p-1"><button @click='openAboutModal()'>About</button></li>
-          <li class="p-1" v-if="installPromptMain"><label @click="installPromptMain.prompt()">Install</label></li>
-        </ul>
-      </div>
-    </div>
+      </template>
+    </AppNavbar>
 
-    <div class="form-control p-2">
+    <div class="p-2 shrink-0">
       <label class="join w-full">
-        <input v-model="search" type="text" placeholder="Search" class="input input-bordered input-xs grow join-item" />
-        <span @click="search = ''" class='cursor-pointer join-item btn btn-xs'>
-          <svg v-if="search.length > 0" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-          <svg v-else class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+        <input v-model="search" type="text" :placeholder="$t('common.search')" :aria-label="$t('common.search')" class="input input-bordered join-item grow min-h-[44px]" />
+        <span class="cursor-pointer join-item btn min-h-[44px] px-3" @click="search = ''">
+          <svg v-if="search.length > 0" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          <svg v-else class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
         </span>
       </label>
     </div>
-    
-    <div class="w-full grow p-2 overflow-auto flex flex-col">
-      <div class="grow overflow-auto pb-[69px]">
-        <template v-if='filteredStory.length > 0'>
-          <draggable
-            :list="filteredStory"
-            handle=".handle"
-            item-key="title"
-          >
-            <template #item="{element}">
-              <div class='relative flex items-center transition-all hover:bg-black/20'>
-                <div v-if="search.length == 0" class="handle absolute left-3 cursor-move">
-                  <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" />
-                  </svg>
-                </div>
-                <div class="flex absolute right-3">
-                  <div class="dropdown dropdown-bottom dropdown-end">
-                    <div tabindex="0" role="button" class="btn btn-ghost btn-sm">
-                      <svg fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"></path></svg>
-                    </div>
-                    <ul class="dropdown-content z-[1] menu menu-compact p-2 bg-base-100 rounded-box shadow-xl">
-                      <li>
-                        <button @click="deleteStory(element.ifid)" class='bg-error text-error-content'>
-                          Delete
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <router-link :to="`/story/${element.ifid}`" class="py-4 static w-full px-12 truncate">
-                  {{element.title}}
-                </router-link>
+
+    <div class="flex-1 min-h-0 overflow-auto px-2 pb-24">
+      <template v-if="filteredStory.length > 0">
+        <draggable :list="filteredStory" handle=".handle" item-key="ifid" @change="touch">
+          <template #item="{ element }">
+            <div class="relative flex items-center hover:bg-black/20">
+              <div v-if="search.length == 0" class="handle absolute left-1 cursor-move p-2">
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" />
+                </svg>
               </div>
-            </template>
-          </draggable>
-        </template>
-      </div>
-    </div>
-  </div>
-
-  <div @click='openCreateModal()' class="btn btn-primary btn-circle absolute bottom-5 right-5 cursor-pointer">
-    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-    </svg>
-  </div>
-
-  <!-- <input type="checkbox" id="create-modal" class="modal-toggle" /> -->
-  <dialog id="create-modal" class="modal modal-bottom sm:modal-middle">
-    <div class="modal-box relative">
-      <form method="dialog">
-        <button class="btn btn-error btn-sm btn-circle btn-ghost absolute right-2 top-2 text-error">✕</button>
-      </form>
-      <h3 class="font-bold text-lg mb-4">Write An Amazing Title For Your Story...</h3>
-      <input v-model="storyName" type="text" placeholder="Story Title" class="input input-bordered w-full" />
-      <div class="modal-action">
-        <form method="dialog">
-          <button @click="createStory()" class="btn btn-success">Start Creating !.</button>
-        </form>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- <input type="checkbox" id="setting-modal" class="modal-toggle" /> -->
-  <dialog id="setting-modal" class="modal modal-bottom sm:modal-middle">
-    <div class="modal-box relative">
-      <form method="dialog">
-        <button class="btn btn-error btn-sm btn-circle btn-ghost absolute right-2 top-2 text-error">✕</button>
-      </form>
-
-      <div class='divider text-xl'>Setting</div>
-
-      <p class='text-base py-2'>Choose Theme.</p>
-      <div class='flex flex-col gap-1'>
-        <div v-for="(theme, index) in themeList" :key='index' class='form-control'>
-          <label class='label cursor-pointer bg-base-100 rounded-md p-2' :data-theme='theme'>
-            <div class='flex flex-row gap-1'>
-              <span class='aspect-square w-5 text-center bg-primary text-primary-content'>A</span>
-              <span class='aspect-square w-5 text-center bg-secondary text-secondary-content'>A</span>
-              <span class='aspect-square w-5 text-center bg-accent text-accent-content'>A</span>
-              <span class='aspect-square w-5 text-center bg-neutral text-neutral-content'>A</span>
-              <span class='label-text capitalize'>{{ theme }}</span>
+              <div class="absolute right-0">
+                <div class="dropdown dropdown-bottom dropdown-end">
+                  <div tabindex="0" role="button" class="btn btn-ghost btn-square min-h-[44px] min-w-[44px]" :aria-label="$t('common.more')">
+                    <svg fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"></path></svg>
+                  </div>
+                  <ul class="dropdown-content z-[1] menu p-2 bg-base-100 text-base-content rounded-box shadow-xl">
+                    <li>
+                      <button class="bg-error text-error-content min-h-[44px]" @click="deleteStory(element.ifid)">{{ $t('common.delete') }}</button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <router-link :to="`/story/${element.ifid}`" class="py-4 w-full px-14 truncate min-h-[48px]">
+                {{ element.title }}
+              </router-link>
             </div>
-            <input type='radio' name='theme-radio' class='radio' :value='theme' @change='changeTheme($event)' :checked='story.theme === theme' />
-          </label>
+          </template>
+        </draggable>
+      </template>
+    </div>
+
+    <button class="tw-fab btn btn-primary btn-circle min-h-[56px] min-w-[56px] shadow-lg" :aria-label="$t('home.startCreating')" @click="openModal('create-modal')">
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+    </button>
+
+    <dialog id="create-modal" class="modal modal-bottom sm:modal-middle">
+      <div class="modal-box">
+        <form method="dialog">
+          <button class="btn btn-circle btn-ghost absolute right-2 top-2 min-h-[44px] min-w-[44px]" :aria-label="$t('common.close')">✕</button>
+        </form>
+        <h3 class="font-bold text-lg mb-4 pr-8">{{ $t('home.newStory') }}</h3>
+        <input v-model="storyName" type="text" :placeholder="$t('home.storyTitle')" class="input input-bordered w-full min-h-[44px]" @keydown.enter="!$event.isComposing && create()" />
+        <div class="modal-action">
+          <button class="btn btn-success min-h-[44px]" @click="create()">{{ $t('home.startCreating') }}</button>
         </div>
       </div>
+    </dialog>
 
-      <button @click='refreshStory()' class='btn btn-primary btn-block btn-sm mt-2'>Refresh Theme List ?.</button>
+    <dialog id="setting-modal" class="modal modal-bottom sm:modal-middle">
+      <div class="modal-box p-4 max-w-xl">
+        <form method="dialog">
+          <button class="btn btn-circle btn-ghost absolute right-2 top-2 min-h-[44px] min-w-[44px]" :aria-label="$t('common.close')">✕</button>
+        </form>
+        <h3 class="font-bold text-lg mb-3 pr-8">{{ $t('settings.title') }}</h3>
+        <div class="tabs tabs-boxed mb-3">
+          <button v-for="tab in SETTING_TABS" :key="tab.id" class="tab grow text-sm px-1 min-h-[44px]" :class="{ 'tab-active': settingTab === tab.id }" @click="selectTab(tab.id)">
+            {{ $t(tab.label) }}
+          </button>
+        </div>
 
-      <div class='divider'></div>
+        <div v-if="settingTab === 'interface'" class="flex flex-col gap-2">
+          <label class="form-control">
+            <span class="label-text py-1">{{ $t('settings.language') }}</span>
+            <select v-model="settings.locale" class="select select-bordered w-full min-h-[44px]">
+              <option value="auto">{{ $t('settings.langAuto') }}</option>
+              <option value="zh-CN">{{ $t('settings.langZh') }}</option>
+              <option value="en">{{ $t('settings.langEn') }}</option>
+            </select>
+          </label>
+          <p class="pt-2">{{ $t('settings.theme') }}</p>
+          <div class="grid grid-cols-2 gap-1">
+            <label v-for="theme in THEME_LIST" :key="theme" class="label cursor-pointer bg-base-100 rounded-md p-2 min-h-[44px]" :data-theme="theme">
+              <div class="flex flex-row gap-1 items-center">
+                <span class="aspect-square w-5 text-center bg-primary text-primary-content">A</span>
+                <span class="aspect-square w-5 text-center bg-secondary text-secondary-content">A</span>
+                <span class="aspect-square w-5 text-center bg-accent text-accent-content">A</span>
+                <span class="label-text capitalize truncate">{{ theme }}</span>
+              </div>
+              <input v-model="settings.theme" type="radio" name="theme-radio" class="radio radio-sm" :value="theme" />
+            </label>
+          </div>
+        </div>
 
-      <label class='label cursor-pointer bg-base-100 rounded-md py2'>
-        Code In Dark Theme
-        <input type="checkbox" class="toggle" :checked='story.codeDarkTheme' @change='changeCodeDarkTheme($event.target.checked)' />
-      </label>
+        <div v-else-if="settingTab === 'editor'" class="flex flex-col gap-2">
+          <EditorSettings />
+          <div class="divider m-0"></div>
+          <label class="label cursor-pointer min-h-[44px]">
+            <span class="label-text">{{ $t('settings.detect') }}</span>
+            <input v-model="settings.detectErrPassage" type="checkbox" class="toggle" />
+          </label>
+        </div>
 
-      <div class='divider'></div>
+        <div v-else-if="settingTab === 'data'" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2 min-h-[44px]">
+            <SaveStatus />
+            <button class="btn btn-sm min-h-[40px]" @click="saveNow">{{ $t('save.saveNow') }}</button>
+          </div>
+          <p class="text-sm opacity-70">{{ lastSavedText }}</p>
+          <div class="divider m-0"></div>
+          <p class="font-medium">{{ $t('settings.storage') }}</p>
+          <p class="text-sm">{{ storageLabel }}</p>
+          <p class="text-sm opacity-70">{{ usageText }}</p>
+          <p v-if="storageInfo && storageInfo.migrated" class="alert alert-info text-sm">{{ $t('settings.migrated') }}</p>
+          <p v-else-if="storageInfo && storageInfo.legacyPresent && storageInfo.legacyError" class="alert alert-warning text-sm">{{ $t('settings.legacyError') }}</p>
+          <p v-else-if="storageInfo && storageInfo.legacyPresent" class="text-sm opacity-70">{{ $t('settings.legacyKept') }}</p>
+          <p v-if="storageInfo && storageInfo.skippedStories > 0" class="alert alert-warning text-sm">{{ $t('settings.legacySkipped', { count: storageInfo.skippedStories }) }}</p>
+          <p v-if="storageInfo && storageInfo.droppedPassages > 0" class="alert alert-warning text-sm">{{ $t('settings.legacyDropped', { count: storageInfo.droppedPassages }) }}</p>
+          <div class="divider m-0"></div>
+          <p class="font-medium">{{ $t('settings.backupAll') }}</p>
+          <p class="text-sm opacity-70">{{ $t('settings.backupAllHint') }}</p>
+          <button class="btn btn-primary min-h-[44px]" @click="backupAll">{{ $t('settings.backupAllBtn') }}</button>
+        </div>
 
-      <label class='label cursor-pointer bg-base-100 rounded-md py2'>
-        Detect Error Passage ?. (Experimental)
-        <input type="checkbox" class="toggle" :checked='story.detectErrPassage' @change='changeDetectPassage($event.target.checked)' />
-      </label>
+        <div v-else class="flex flex-col gap-3">
+          <div>
+            <p class="font-medium">{{ $t('settings.loadTwee') }}</p>
+            <p class="text-sm opacity-70 py-1">{{ $t('settings.tweeHint') }}</p>
+            <p class="text-sm opacity-70 pb-2">{{ $t('settings.tweeFormatHint') }}</p>
+            <button class="btn btn-primary btn-block min-h-[44px]" @click="loadStoryTwee.click()">{{ $t('settings.chooseFile') }}</button>
+            <input ref="loadStoryTwee" class="h-0 w-0" type="file" accept=".twee,.tw" @change="importTwee" />
+          </div>
+          <div class="divider m-0"></div>
+          <div>
+            <p class="font-medium">{{ $t('settings.loadBackup') }}</p>
+            <p class="text-sm opacity-70 py-1">{{ $t('settings.backupHint') }}</p>
+            <button class="btn btn-primary btn-block min-h-[44px]" @click="loadStory.click()">{{ $t('settings.chooseFile') }}</button>
+            <input ref="loadStory" class="h-0 w-0" type="file" accept=".tweezeldata,.json" @change="importBackup" />
+          </div>
+          <div class="divider m-0"></div>
+          <div>
+            <p class="font-medium">{{ $t('settings.loadAll') }}</p>
+            <p class="text-sm opacity-70 py-1">{{ $t('settings.backupHint') }}</p>
+            <button class="btn btn-primary btn-block min-h-[44px]" @click="loadWholeStory.click()">{{ $t('settings.loadAllBtn') }}</button>
+            <input ref="loadWholeStory" class="h-0 w-0" type="file" accept=".tweezeldata,.json" @change="importAll" />
+          </div>
+        </div>
+      </div>
+    </dialog>
 
-      <div class='divider'></div>
-
-      <p class='text-base py-2'>Load Story From Twee File.</p>
-      <p class='text-sm py-2'>IT IS NOT TESTED MUCH BUT EXPECTED TO WORK USING TWEE FILES EXPORTED FROM HERE AND TWINE !.</p>
-      <p class='text-sm py-2'>Story Loaded From Twee File Will Have Sugarcube 2 Format By Default.</p>
-      <button @click='loadStoryTwee.click()' class='btn btn-primary btn-block btn-sm'>Choose File To Load.</button>
-      <input @change='readDataTwee' class="h-0 w-0" type="file" id="tweefileinput" ref='loadStoryTwee' accept='.twee' />
-
-      <div class='divider'></div>
-
-      <p class='text-base py-2'>Load Story From Backup.</p>
-      <!-- <p class='text-sm py-2'>IF THE STORY IS ALREADY EXIST. THIS WILL REPLACE IT !.</p> -->
-      <button @click='loadStory.click()' class='btn btn-primary btn-block btn-sm'>Choose Story Backup To Load.</button>
-      <input @change='readData' class="h-0 w-0" type="file" id="jsonfileinput" ref='loadStory' accept='.tweezeldata' />
-
-      <div class='divider'></div>
-
-      <p class='text-base py-2'>Create Backup Of An Entire Story.</p>
-      <!-- <p class='text-sm py-2'>It Will Be Saved At "[Internal_Storage] -> Android -> data -> app.rzel.tweezel -> files -> Global_Backup -> [Here]". It's Extension Is ".tweezeldata"</p> -->
-      <p class='text-sm py-2'>Later. U Can Use "Choose Whole Story Backup To Load." Button To Select The File And Restore Your Backup. Or Just To Share It To Your Friends And Let Them Load Your Story Into Their Devices :).</p>
-      <button @click="download('TweezeL Backup', JSON.stringify(story.story))" class='btn btn-primary btn-block btn-sm'>Backup The Entire Story.</button>
-
-      <div class='divider'></div>
-
-      <p class='text-base py-2'>Load Entire Story From Backup.</p>
-      <p class='text-sm py-2'>IF THE STORY IS ALREADY EXIST. THIS WILL REPLACE IT !.</p>
-      <button @click='loadWholeStory.click()' class='btn btn-primary btn-block btn-sm'>Choose Whole Story Backup To Load.</button>
-      <input @change='readWholeData' class="h-0 w-0" type="file" id="jsonwholestoryfileinput" ref='loadWholeStory' accept='.tweezeldata' />
-    </div>
-  </dialog>
-
-  <!-- <input type="checkbox" id="about-modal" class="modal-toggle" /> -->
-  <dialog id="about-modal" class="modal modal-bottom sm:modal-middle">
-    <div class="modal-box relative">
-      <form method="dialog">
-        <button class="btn btn-error btn-sm btn-circle btn-ghost absolute right-2 top-2 text-error">✕</button>
-      </form>
-      <p class="p-1 mt-2">TweezeL Is A Free Tools For Creating Twine Games Focused For Android. But It Quite Works Well On Any Device With Browser On It. :3.</p>
-      <p class="p-1 mt-2">The Feature Is Not Good Like Twine Or Tweego. But At Least It's Device Friendly Than Twine. And User Friendly Than Tweego. :)</p>
-      <p class="p-1 mt-2">Now This Tools Already Support All Official Listed Story Formats On Twine 2 Tools. Such As Chapbook, Harlowe, Snowman, And Sugarcube.</p>
-      <p class="p-1 mt-2">If You Don't Know What To Choose For Your Game Story Formats. Just Create A New Story. Set The StoryFormats On The Story Global Setting.<br>
-        And Play The Story. Try All The StoryFormats One By One. Till U Find It Perfect For Your Game.<br>
-        Also. Every StoryFormats Has It's Own Documentations. If U Plan For Longer Gameplay For Your Game. Think About This StoryFormats Seriously. :3.<br>
-        My Personal Recomendations Is... <b>Sugarcube 2</b>...</p>
-      <p class="p-1 mt-2">This Tools Is More Or Less Like Tweego But With GUI. For Those Who Never Code Twine Games With Tweego And Wanna Try This Tools.<br>
-        Just Create A New Story To Read Some Very Basic Tutorial :).<br>
-        Or <a class="text-primary-content underline" href="https://www.youtube.com/playlist?list=PLb4OE-UTEU-86vltmWTJTBkbYEWbGSebe" target="_blank" rel="noopener noreferrer">Go To Here.</a> It's My Youtube Playlist. Some Video About This Project. Like Basic Tutorial And Such Things.</p>
-      <form method="dialog">
-        <button class="btn btn-success btn-block btn-sm mt-2">Happy Creating !.</button>
-      </form>
-    </div>
-  </dialog>
-
+    <dialog id="about-modal" class="modal modal-bottom sm:modal-middle">
+      <div class="modal-box">
+        <form method="dialog">
+          <button class="btn btn-circle btn-ghost absolute right-2 top-2 min-h-[44px] min-w-[44px]" :aria-label="$t('common.close')">✕</button>
+        </form>
+        <p class="p-1 mt-2">{{ $t('about.p1') }}</p>
+        <p class="p-1 mt-2">{{ $t('about.p2') }}</p>
+        <p class="p-1 mt-2">{{ $t('about.p3') }}</p>
+        <p class="p-1 mt-2 whitespace-pre-line" v-html="$t('about.p4')"></p>
+        <p class="p-1 mt-2 whitespace-pre-line" v-html="$t('about.p5')"></p>
+        <form method="dialog">
+          <button class="btn btn-success btn-block min-h-[44px] mt-2">{{ $t('about.happy') }}</button>
+        </form>
+      </div>
+    </dialog>
+  </div>
 </template>

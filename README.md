@@ -1,3 +1,6 @@
+> 本仓库在原版 TweezeL 1.5.1（BSD-3-Clause，Copyright (c) 2022, rzel100）基础上改造，许可证见 `LICENSE`。
+> 改造目标与阶段见 `PROJECT_PLAN.md`，改动记录见 `CHANGELOG.md`，兼容性与已知问题见 `COMPATIBILITY.md`、`KNOWN_ISSUES.md`。
+
 # TweezeL
 
 TweezeL Is A Free Tools For Creating Twine Games On Android.

@@ -3,6 +3,12 @@ module.exports = {
   env: {
     node: true
   },
+  globals: {
+    // <script setup> 的编译器宏
+    defineProps: 'readonly',
+    defineEmits: 'readonly',
+    defineExpose: 'readonly'
+  },
   'extends': [
     'plugin:vue/vue3-essential',
     'eslint:recommended'

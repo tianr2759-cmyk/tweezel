@@ -1,3 +1,98 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+/* DaisyUI 的 .modal 会覆盖浏览器对未打开 <dialog> 的 display:none，这里恢复：关闭的弹窗不占布局、不可聚焦 */
+dialog.modal:not([open]) {
+  display: none;
+}
+
+/* 悬浮按钮：避开全面屏手势区域 */
+.tw-fab {
+  position: absolute;
+  right: 1.25rem;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.tw-fab-row {
+  position: absolute;
+  right: 1.25rem;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* 编辑器：占满可用空间，内部滚动 */
+.tw-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.tw-editor .v-codemirror {
+  display: contents;
+}
+
+.tw-editor .cm-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  font-size: var(--tw-font-size, 16px);
+}
+
+.tw-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.tw-editor .cm-editor .cm-scroller {
+  overflow: auto;
+  font-family: var(--tw-font-family, sans-serif);
+  line-height: var(--tw-line-height, 1.6);
+  -webkit-overflow-scrolling: touch;
+}
+
+.tw-editor .cm-editor .cm-content {
+  padding: 0.5rem 0.75rem;
+}
+
+.tw-editor .cm-editor .cm-line {
+  padding: 0;
+}
+
+.tw-editor .cm-editor .cm-gutters {
+  font-size: 0.85em;
+}
+
+.tw-editor.hide-gutter .cm-gutters {
+  display: none;
+}
+
+.tw-editor.light .cm-editor {
+  background-color: #ffffff;
+  color: #1f2937;
+}
+
+.tw-editor.light .cm-editor .cm-gutters {
+  background-color: #f3f4f6;
+  color: #6b7280;
+  border-right: 1px solid #e5e7eb;
+}
+
+.tw-editor.light .cm-editor .cm-activeLine {
+  background-color: rgba(0, 0, 0, 0.04);
+}

@@ -1,177 +1,137 @@
+// 应用外壳：启动时读取工程数据（必要时从旧版本迁移），完成后才渲染路由。
 <script setup>
-import { ref } from 'vue';
+import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { storyData } from '@/stores/story'
-import { createToaster } from "@meforma/vue-toaster";
+import { useSettings } from '@/stores/settings'
+import { projectStorage } from '@/services/storage/browser'
+import { deleteDatabase } from '@/services/storage/idb'
+import { createAutosave } from '@/services/autosave'
+import { createHistory } from '@/services/history'
+import { session, saveStatus } from '@/services/session'
+import { downloadAllStories } from '@/services/backup'
+import { downloadText } from '@/services/download'
+import { appHeight } from '@/composables/viewport'
+import { useInstallPrompt } from '@/composables/install'
+import { confirm } from '@/composables/confirm'
+import { toast } from '@/services/toast'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 
+const { t } = useI18n()
 const story = storyData()
-const installPrompt = ref(null)
-const toaster = createToaster({
-  position : 'top',
-  duration : 2000,
-  dismissible : true
-});
+const settings = useSettings()
+const { prompt: installPrompt, promptInstall } = useInstallPrompt()
 
-window.addEventListener("beforeinstallprompt", e => {
-  if (story.askInstall) {
-    e.preventDefault();
-    installPrompt.value = e;
+const saveErrorText = computed(() => ({
+  quota: t('save.errorQuota'),
+  corrupt: t('save.errorCorrupt'),
+  unavailable: t('save.errorUnavailable')
+}[saveStatus.error] || t('save.errorUnknown')))
+
+async function bootstrap() {
+  session.ready = false
+  session.fatal = null
+  session.detail = ''
+  session.raw = null
+  try {
+    const result = await projectStorage.init()
+    if (result.source === 'corrupt') {
+      session.fatal = new Error('storage_corrupt')
+      session.raw = result.raw
+      return
+    }
+    story.story = result.story
+    if (!settings.initialized) settings.applyLegacy(result.source === 'legacy' ? result.legacySettings : null)
+    session.storage = projectStorage
+    const history = createHistory(projectStorage)
+    session.history = history
+    const autosave = createAutosave(story, projectStorage, {
+      status: saveStatus,
+      initialJson: JSON.stringify({ story: result.story }),
+      onSaved: () => {
+        for (const item of story.story) history.maybeAutoSnapshot(item)
+      }
+    })
+    session.flush = autosave.flush
+    session.touch = autosave.touch
+    session.ready = true
+  } catch (e) {
+    session.fatal = e
+    session.detail = String((e && e.message) || e)
   }
-});
+}
 
-window.addEventListener("appinstalled", () => {
-  installPrompt.value = null;
-});
+onMounted(bootstrap)
 
-window.addEventListener("resize", () => {
-  story.innerHeight = window.innerHeight
-});
+function downloadRaw() {
+  if (!session.raw) return
+  downloadText('tweezel-raw-storage.txt', session.raw)
+}
 
-const neverIntall = () => {
+async function resetStorage() {
+  const ok = await confirm({
+    title: t('app.resetStorage'),
+    message: t('app.resetConfirm'),
+    confirmText: t('app.resetStorage'),
+    cancelText: t('common.cancel'),
+    danger: true
+  })
+  if (!ok) return
+  try {
+    await deleteDatabase()
+    toast.success(t('app.resetDone'))
+    window.location.reload()
+  } catch (e) {
+    session.detail = String((e && e.message) || e)
+  }
+}
+
+function neverInstall() {
   installPrompt.value = null
-  story.askInstall = false
+  settings.askInstall = false
 }
-
-function cleaningStoryFormats(data){
-  let result = {}
-  if (data.split(`"setup": function(){`).length > 1) {
-    result = data.split(`"setup": function(){`)[0].slice(0, -1) + '}'
-    result = result.slice(19); 
-    result = JSON.parse(result)
-  } else {
-    result = data.substring(data.length - 1) == ";" ? data.slice(0, -2) : data.slice(0, -1)
-    result = result.slice(19); 
-    result = JSON.parse(result)
-  }
-  return result
-}
-
-const chapbook_1 = "https://raw.githubusercontent.com/klembot/twinejs/dc8aaeae7c3c279e12f04f74093e315027b8e15d/public/story-formats/chapbook-1.2.3/format.js"
-const chapbook_2 = "https://raw.githubusercontent.com/klembot/twinejs/911d18bc4994f1648137da4cacb66fced9086f6f/public/story-formats/chapbook-2.2.0/format.js"
-const harlowe_1 = "https://raw.githubusercontent.com/klembot/twinejs/28074261074cf22e46779c0efc2442afe015b74c/public/story-formats/harlowe-2.1.0/format.js"
-const harlowe_2 = "https://raw.githubusercontent.com/klembot/twinejs/28074261074cf22e46779c0efc2442afe015b74c/public/story-formats/harlowe-2.1.0/format.js"
-const harlowe_3 = "https://raw.githubusercontent.com/klembot/twinejs/60c3cadc308ec9ceafb0406c5c1ef58eaa828d2e/public/story-formats/harlowe-3.3.9/format.js"
-const snowman_1 = "https://raw.githubusercontent.com/klembot/twinejs/dd79dc7073115b1acfc82f25dace9838c241e056/public/story-formats/snowman-1.4.0/format.js"
-const snowman_2 = "https://raw.githubusercontent.com/klembot/twinejs/dd79dc7073115b1acfc82f25dace9838c241e056/public/story-formats/snowman-2.0.2/format.js"
-// const sugarcube_1 = "https://raw.githubusercontent.com/klembot/twinejs/c5a2c90b86bb1d3d50169b0fe3988d3434c23127/public/story-formats/sugarcube-1.0.35/format.js"
-const sugarcube_2 = "https://raw.githubusercontent.com/klembot/twinejs/b2f8717bde8f0ef16ca78d9b99b6139c3bd05321/public/story-formats/sugarcube-2.37.3/format.js"
-story.storyFormatList.forEach(storyList => {
-  if (storyList.val == 'chapbook-1' && !storyList.finishGet) {
-    fetch(chapbook_1)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'chapbook-2' && !storyList.finishGet) {
-    fetch(chapbook_2)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'harlowe-1' && !storyList.finishGet) {
-    fetch(harlowe_1)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'harlowe-2' && !storyList.finishGet) {
-    fetch(harlowe_2)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'harlowe-3' && !storyList.finishGet) {
-    fetch(harlowe_3)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'snowman-1' && !storyList.finishGet) {
-    fetch(snowman_1)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'snowman-2' && !storyList.finishGet) {
-    fetch(snowman_2)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-  if (storyList.val == 'sugarcube-2' && !storyList.finishGet) {
-    fetch(sugarcube_2)
-      .then(response => response.text())
-      .then(data => {
-        let theResult = cleaningStoryFormats(data)
-        storyList.finishGet = true
-        storyList.data = theResult
-      }).catch((error) => {
-        toaster.error(`Something wrong... Check your internet connection...`)
-        console.log('error', error)
-      });
-  }
-})
-
-story.innerHeight = window.innerHeight
 </script>
 
 <template>
-  <div class="font-sans h-screen relative" :style='{height: story.innerHeight + "px"}' :data-theme='story.theme'>
-    <div v-if="installPrompt" class='absolute bottom-0 w-full flex justify-center items-center p-2 z-50'>
-      <div role='alert' class="alert alert-success shadow-lg flex flex-row">
-        <div>
-          <span>Install TweezeL To Ur Device !. It Doesn't Take Storage And Work Offline !.</span>
+  <div class="font-sans relative flex flex-col overflow-hidden" :style="{ height: appHeight + 'px' }" :data-theme="settings.theme">
+    <div v-if="session.fatal" class="flex-1 min-h-0 overflow-auto p-4 flex flex-col gap-3 items-start">
+      <h1 class="text-lg font-bold">{{ $t('app.loadFailed') }}</h1>
+      <p v-if="session.detail" class="text-sm break-words">{{ $t('app.loadFailedDetail', { detail: session.detail }) }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn min-h-[44px]" @click="bootstrap">{{ $t('app.retry') }}</button>
+        <button v-if="session.raw" class="btn min-h-[44px]" @click="downloadRaw">{{ $t('app.downloadRaw') }}</button>
+        <button v-if="session.raw" class="btn btn-error min-h-[44px]" @click="resetStorage">{{ $t('app.resetStorage') }}</button>
+      </div>
+    </div>
+
+    <div v-else-if="!session.ready" class="flex-1 flex items-center justify-center gap-2 p-4">
+      <span class="loading loading-spinner loading-md"></span>
+      <span>{{ $t('app.loadingStorage') }}</span>
+    </div>
+
+    <template v-else>
+      <div v-if="saveStatus.state === 'error'" role="alert" class="alert alert-error rounded-none py-2 text-sm shrink-0 flex flex-col sm:flex-row gap-2">
+        <span class="flex-1">{{ saveErrorText }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm min-h-[40px]" @click="session.flush && session.flush()">{{ $t('save.retry') }}</button>
+          <button class="btn btn-sm min-h-[40px]" @click="downloadAllStories(story.story)">{{ $t('save.exportBackup') }}</button>
         </div>
-        <div class="flex-none">
-          <button @click="neverIntall()" class="btn btn-sm btn-ghost">Never</button>
-          <button @click="installPrompt = null" class="btn btn-sm btn-ghost">Deny</button>
-          <button @click="installPrompt.prompt()" class="btn btn-sm btn-primary">Install</button>
+      </div>
+      <RouterView class="flex-1 min-h-0" />
+    </template>
+
+    <div v-if="installPrompt && settings.askInstall && session.ready" class="absolute bottom-0 w-full flex justify-center items-center p-2 z-50">
+      <div role="alert" class="alert alert-success shadow-lg flex flex-col sm:flex-row gap-2">
+        <span>{{ $t('app.installTitle') }}</span>
+        <div class="flex-none flex gap-1">
+          <button class="btn btn-sm min-h-[40px]" @click="neverInstall()">{{ $t('app.installNever') }}</button>
+          <button class="btn btn-sm min-h-[40px]" @click="installPrompt = null">{{ $t('app.installDeny') }}</button>
+          <button class="btn btn-sm btn-primary min-h-[40px]" @click="promptInstall()">{{ $t('app.install') }}</button>
         </div>
       </div>
     </div>
-    <RouterView>
-    </RouterView>
+
+    <ConfirmDialog />
   </div>
 </template>
 
