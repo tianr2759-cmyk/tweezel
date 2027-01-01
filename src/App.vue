@@ -42,6 +42,7 @@ async function bootstrap() {
     }
     story.story = result.story
     if (!settings.initialized) settings.applyLegacy(result.source === 'legacy' ? result.legacySettings : null)
+    settings.ensureDefaults()
     session.storage = projectStorage
     const history = createHistory(projectStorage)
     session.history = history

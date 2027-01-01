@@ -1,20 +1,32 @@
-// 段落编辑器：段落名称、正文（CodeMirror）、标签与显示设置。
+// 段落编辑器：段落名称、正文（剧情模式 / 代码模式）、标签与显示设置、快捷输入工具栏与面板。
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storyData } from '@/stores/story'
+import { useSettings } from '@/stores/settings'
 import { session } from '@/services/session'
 import { toast } from '@/services/toast'
+import { insertText, insertSnippet, runCommand, canAct } from '@/services/editorActions'
 import AppNavbar from '@/components/AppNavbar.vue'
 import CodeEditor from '@/components/CodeEditor.vue'
 import EditorSettings from '@/components/EditorSettings.vue'
+import EditorToolbar from '@/components/editor/EditorToolbar.vue'
+import LinkPanel from '@/components/editor/LinkPanel.vue'
+import VariablePanel from '@/components/editor/VariablePanel.vue'
+import ConditionPanel from '@/components/editor/ConditionPanel.vue'
+import MacroPanel from '@/components/editor/MacroPanel.vue'
+import TemplatePanel from '@/components/editor/TemplatePanel.vue'
+import CheckPanel from '@/components/editor/CheckPanel.vue'
 
 const { t } = useI18n()
 const story = storyData()
+const settings = useSettings()
 const route = useRoute()
+const editorRef = ref(null)
+const activePanel = ref('')
+const snippet = ref({ active: false, hasNext: false, hasPrev: false })
 const modalTab = ref('tags')
-const touch = () => session.touch && session.touch()
 
 const project = computed(() => story.story.find((item) => item.ifid === route.params.id) || null)
 const passage = computed(() => (project.value ? project.value.passage.find((p) => p.pid === route.params.pid) || null : null))
@@ -27,6 +39,10 @@ watch(
   }
 )
 const nameChanged = computed(() => !!passage.value && nameInput.value !== passage.value.name)
+
+const touch = () => {
+  if (session.touch) session.touch()
+}
 
 function setName() {
   if (!passage.value) return
@@ -51,6 +67,38 @@ function setName() {
   toast.success(t('editor.renamed'))
 }
 
+const getView = () => (editorRef.value ? editorRef.value.view : null)
+
+// 组合输入进行中不执行任何动作
+const ready = () => {
+  if (canAct(getView())) return true
+  toast.warning(t('toolbar.composing'))
+  return false
+}
+
+function onAction(item) {
+  if (item.kind === 'panel') {
+    activePanel.value = activePanel.value === item.id ? '' : item.id
+    return
+  }
+  if (!ready()) return
+  if (item.kind === 'snippet') {
+    insertSnippet(getView(), item.template)
+    return
+  }
+  runCommand(getView(), item.id)
+}
+
+function onInsert(payload, kind) {
+  if (!ready()) return
+  if (kind === 'snippet') insertSnippet(getView(), payload)
+  else insertText(getView(), payload)
+}
+
+const toggleMode = () => {
+  settings.editor.mode = settings.editor.mode === 'code' ? 'story' : 'code'
+}
+
 const openModal = (id) => {
   const element = document.getElementById(id)
   if (element && !element.open) element.showModal()
@@ -61,6 +109,9 @@ const openModal = (id) => {
   <div class="flex flex-col h-full min-h-0">
     <AppNavbar :title="$t('editor.title')">
       <template #actions>
+        <button type="button" class="btn btn-ghost btn-sm min-h-[44px] px-2" :aria-label="$t('mode.hint')" :title="$t('mode.hint')" @click="toggleMode">
+          {{ settings.editor.mode === 'code' ? $t('mode.story') : $t('mode.code') }}
+        </button>
         <button tabindex="0" class="btn btn-ghost btn-square" :aria-label="$t('editor.tags')" @click="openModal('additional-modal')">
           <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
@@ -91,8 +142,24 @@ const openModal = (id) => {
         </label>
       </div>
       <div class="flex-1 min-h-0 p-2">
-        <CodeEditor v-model="passage.data" kind="story" :placeholder="$t('editor.codePlaceholder')" @update:model-value="touch" />
+        <CodeEditor
+          ref="editorRef"
+          v-model="passage.data"
+          kind="story"
+          :mode="settings.editor.mode"
+          :placeholder="$t('editor.codePlaceholder')"
+          @update:model-value="touch"
+          @snippet="snippet = $event"
+        />
       </div>
+
+      <LinkPanel v-if="activePanel === 'link'" :passages="project.passage" @insert="onInsert" @close="activePanel = ''" />
+      <VariablePanel v-else-if="activePanel === 'variable'" :story="project" @insert="onInsert" @close="activePanel = ''" />
+      <ConditionPanel v-else-if="activePanel === 'condition'" @insert="onInsert" @close="activePanel = ''" />
+      <MacroPanel v-else-if="activePanel === 'macro'" @insert="onInsert" @close="activePanel = ''" />
+      <TemplatePanel v-else-if="activePanel === 'template'" :templates="settings.templates" :script="project.userScript" @insert="onInsert" @close="activePanel = ''" />
+      <CheckPanel v-else-if="activePanel === 'check'" :project="project" @insert="onInsert" @close="activePanel = ''" />
+      <EditorToolbar :active="activePanel" :snippet="snippet" @action="onAction" />
     </template>
 
     <div v-else class="flex-1 flex items-center justify-center p-4">

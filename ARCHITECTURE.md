@@ -6,7 +6,7 @@
 
 ```
 编辑器界面层            src/views、src/components
-创作工具与工程管理层     （P1 起：模板、检定生成器、世界资料等，尚未实现）
+创作工具与工程管理层     src/components/editor、src/services/snippets.js、checkGenerator.js、toolbar.js、editorActions.js（P1 已实现）；世界资料等从 P2 起
 源代码编辑与分析层      src/components/CodeEditor.vue、src/services/linkAnalysis.js、src/services/twee.js
 故事数据与编译层        src/services/storyModel.js、gameBuilder.js、storyFormats.js、images.js
 存储、备份与同步层      src/services/storage、autosave.js、history.js、importExport.js、backup.js、download.js
@@ -36,6 +36,13 @@
 | `src/services/gameBuilder.js` | 编译为可独立运行的 HTML |
 | `src/services/storyFormats.js` | 格式目录与 `format.js` 解析 |
 | `src/services/linkAnalysis.js` | 段落链接的静态分析（断链检测） |
+| `src/services/sugarCube.js` | SugarCube 文本的保守切分：标记、成对宏块、变量与宏名扫描 |
+| `src/services/sugarCubeLanguage.js` | 代码模式使用的 CodeMirror 流式语言 |
+| `src/services/editorActions.js` | 在光标处插入文本或片段、包裹选区、占位符跳转、撤销重做等 |
+| `src/services/snippets.js` | 内置片段、常用宏、示例组件模板、模板占位符解析与填充 |
+| `src/services/checkGenerator.js` | 检定代码生成：单个、嵌套、复合、编号检测、宏定义核对 |
+| `src/services/toolbar.js` | 工具栏条目与配置规范化 |
+| `src/components/editor/*` | 工具栏与六个快捷面板（链接、变量、条件、宏、模板、检定） |
 | `src/services/messages.js`、`text.js`、`download.js`、`backup.js`、`toast.js` | 提示文本、文本工具、下载、备份、提示条 |
 | `src/composables/viewport.js` | 视口高度跟踪（软键盘适配） |
 | `src/composables/confirm.js` | 全局确认弹窗 |
@@ -95,6 +102,14 @@ IndexedDB 数据库 `tweezel`（版本 1）：
 6. **导出为标准 Twine 结构。** 原版在循环内反复包裹整段数据，N 个段落产生 N 层嵌套；现在只有一层 `<tw-storydata>`，已用全部 8 个格式实际运行验证。
 7. **视口高度取实际可见高度。** 软键盘弹出时根容器收缩，编辑区与工具栏不被遮挡。
 
-## 7. 尚未实现
+## 7. 创作工具层（P1）
 
-按 `PROJECT_PLAN.md` 的阶段继续：P1 快捷输入与代码生成、P2 地区型 RPG 工程管理、P3 大型工程分析、P4 测试与调试、P5 跨设备与离线。P4 的调试隔离需要处理预览 iframe 与编辑器同源的问题，见 `KNOWN_ISSUES.md`。
+- 工具栏与面板只调用 `editorActions.js` 提供的函数，直接向 CodeMirror 派发事务；不经过 `v-model`，因此不会重置编辑器或打断组合输入。组合输入进行中（`view.composing`）所有动作都不执行。
+- 代码片段使用 CodeMirror 自带的片段机制：占位符插入后处于选中状态，可通过工具栏的"上一个""下一个"或 Tab、Shift-Tab 跳转。包裹选区时把选中的文本嵌进模板，一次事务完成，可一步撤销。
+- 剧情模式与代码模式共用同一个编辑器状态，切换只重配置扩展：剧情模式加可见行的装饰与宏块折叠，代码模式换成语法高亮、行号与折叠栏。
+- 检定生成器与组件模板只生成普通 SugarCube 文本。宏名、参数格式、分支标签、结果表达式都是模板；面板会核对工程脚本里是否出现对应的宏定义，并明确标注哪些是模板假设。
+- 工具栏配置、检定模板、模板库都存在设置仓库里，不进入工程数据，也不出现在导出的 Twee 或 HTML 中。
+
+## 8. 尚未实现
+
+按 `PROJECT_PLAN.md` 的阶段继续：P2 地区型 RPG 工程管理、P3 大型工程分析、P4 测试与调试、P5 跨设备与离线。P4 的调试隔离需要处理预览 iframe 与编辑器同源的问题，见 `KNOWN_ISSUES.md`。

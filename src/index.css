@@ -78,8 +78,45 @@ dialog.modal:not([open]) {
   font-size: 0.85em;
 }
 
-.tw-editor.hide-gutter .cm-gutters {
-  display: none;
+
+/* 隐藏行号（剧情模式默认隐藏；代码模式始终显示） */
+/* CodeMirror 的基础样式对 .cm-gutter 使用了 display: flex !important，这里必须同样加 !important */
+.tw-editor.hide-line-numbers .cm-lineNumbers {
+  display: none !important;
+}
+
+.tw-editor.story-mode .cm-foldGutter {
+  opacity: 0.45;
+}
+
+.tw-editor.story-mode .cm-foldGutter .cm-gutterElement {
+  padding: 0 2px;
+}
+
+/* 剧情模式：弱化代码，突出正文 */
+.tw-editor.story-mode .tw-tok-macro {
+  opacity: 0.55;
+  font-size: 0.92em;
+}
+
+.tw-editor.story-mode .tw-tok-variable,
+.tw-editor.story-mode .tw-tok-temp {
+  opacity: 0.8;
+  font-weight: 600;
+}
+
+.tw-editor.story-mode .tw-tok-link {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.tw-editor.story-mode .tw-tok-comment {
+  opacity: 0.45;
+  font-style: italic;
+}
+
+.tw-editor.story-mode .tw-tok-html {
+  opacity: 0.65;
 }
 
 .tw-editor.light .cm-editor {

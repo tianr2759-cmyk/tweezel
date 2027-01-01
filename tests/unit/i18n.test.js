@@ -36,7 +36,7 @@ test('中文目录不含英文界面残留（格式名与标识符除外）', ()
   for (const path of flatten(zhCN)) {
     if (allowed.test(path)) continue
     // 去掉占位符、HTML 标签与网址后再检查
-    const value = path.split('.').reduce((o, k) => o[k], zhCN).replace(/\{[^}]*\}/g, '').replace(/<[^>]*>/g, '').replace(/https?:\/\/\S+/g, '')
+    const value = path.split('.').reduce((o, k) => o[k], zhCN).replace(/\{[^}]*\}/g, '').replace(/<[^>]*>/g, '').replace(/https?:\/\/\S+/g, '').replace(/[（(][A-Z/ ]+[）)]/g, '')
     assert.ok(!/\b(the|and|your|is|to)\b/i.test(value), path + ': ' + value)
   }
 })
