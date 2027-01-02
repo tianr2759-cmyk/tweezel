@@ -66,6 +66,9 @@
 - 页面头部的图标地址加上应用基础路径。
 - PWA 插件默认注入的图标链接指向不存在的文件，已改为项目实际拥有的图标。
 - 故事格式文件会被 Service Worker 预缓存，因此首次加载后可以离线预览与导出。
+- Service Worker 增加导航回退（`navigateFallback`）：子路由的导航请求由预缓存的 `index.html` 响应，直接打开或刷新深层链接（含离线）都能进入应用。
+- Service Worker 换版后立即接管（`skipWaiting` 与 `clientsClaim`），不需要关闭全部标签页才会更新。
+- 静态托管没有单页应用回退时，部署产物需要包含与 `index.html` 相同的 `404.html`（GitHub Pages 用它响应未知路径）。
 
 ## 7. 没有改变的部分
 

@@ -177,6 +177,31 @@ P1 未验证：真实设备上的工具栏与输入法配合；超大文档下�
 
 P2 第一部分未验证：真实 Android 设备上的世界工作区与输入法配合；大量资料（数百个地点与人物）下的列表与搜索性能；Safari、Firefox、iOS。
 
-## 9. 已知问题
+## 9. 线上部署的实际结果（2027-01-02）
+
+部署目标：`https://tianr2759-cmyk.github.io/tweezel/`（fork 的 `gh-pages` 分支，版本 1.8.1）。
+
+| 项目 | 命令 | 结果 |
+| --- | --- | --- |
+| 单元测试 | `npm run test:unit` | 137 项全部通过 |
+| 代码检查 | `npm run lint` | 通过 |
+| 生产构建 | `npm run build` | 通过 |
+| 本地浏览器测试 | `npm run test:e2e` | 41 项全部通过 |
+| 本地生产冒烟 | 先 `node tests/e2e/serve-dist.js`，再 `node tests/e2e/dist-smoke.js` | 通过，含离线打开深层链接 |
+| 线上生产冒烟 | `BASE_URL=<线上地址> node tests/e2e/dist-smoke.js` | 通过，含离线打开深层链接 |
+| 线上世界工作区 | `BASE_URL=https://tianr2759-cmyk.github.io npx playwright test tests/e2e/p2.spec.js` | 2 项全部通过 |
+
+冒烟新增的检查：离线时直接打开深层链接（世界工作区），由 Service Worker 的导航回退提供应用外壳。
+
+验证过程中发现并修复：
+
+1. GitHub Pages 对子路由返回它自己的 404 页面，刷新或重新打开标签页会直接变成错误页。先在 `gh-pages` 上加 `404.html` 恢复功能，再给 Service Worker 加导航回退，使子路由由预缓存的 `index.html` 响应。
+2. 冷启动（浏览器里还没有激活 Service Worker）时直接打开深层链接，服务器返回 404 状态，内容是应用本体；Service Worker 激活后同样的地址返回 200，控制台无错误。
+
+部署方式：`gh-pages` 分支只包含构建产物、`.nojekyll` 与 `404.html`。本机到 `github.com` 的连接不稳定，`git push` 多次超时，最终改用 GitHub 的 Git 数据接口逐个上传有变化的文件，并核对服务器返回的 blob SHA 与本地一致。
+
+未验证：真实手机上的线上版本（世界工作区、输入法配合）；Safari、Firefox、iOS。
+
+## 10. 已知问题
 
 见 `KNOWN_ISSUES.md`。

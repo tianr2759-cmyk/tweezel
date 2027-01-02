@@ -39,9 +39,21 @@ function overflow(page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 }
 
+// 静态托管没有单页应用回退时，冷启动的深层链接会返回 404；等 Service Worker 激活后再导航，结果才稳定。
+// 开发服务器不注册 Service Worker，这里直接跳过。
+async function settleServiceWorker(page) {
+  await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return
+    const registration = await navigator.serviceWorker.getRegistration()
+    if (!registration) return
+    await navigator.serviceWorker.ready
+  })
+}
+
 test('世界结构：地点层级、相邻地点、关联段落与持久化', async ({ page }) => {
   const errors = collectErrors(page)
   await openApp(page)
+  await settleServiceWorker(page)
   await createStory(page, '世界')
   await openStory(page, '世界')
   await openWorld(page)
@@ -102,6 +114,7 @@ test('世界结构：地点层级、相邻地点、关联段落与持久化', as
 test('人物、属性与技能、任务、按段落反查与引用分析', async ({ page }) => {
   const errors = collectErrors(page)
   await openApp(page)
+  await settleServiceWorker(page)
   await createStory(page, '资料')
   await openStory(page, '资料')
   const ifid = ifidOf(page)

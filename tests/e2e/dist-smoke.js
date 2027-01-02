@@ -37,12 +37,17 @@ const { chromium } = require('playwright')
   await page.goto(base)
   await page.waitForSelector('.tw-fab')
   const offlineStories = await page.locator('a[href^="/tweezel/story/"]').count()
+  const storyHref = await page.locator('a[href^="/tweezel/story/"]').first().getAttribute('href')
   await page.click('a[href^="/tweezel/story/"]')
   await page.click('button[aria-label="运行"]')
   await page.waitForSelector('iframe#storyWindow')
   await body.filter({ hasText: '起始段落' }).waitFor({ timeout: 30000 })
 
-  console.log(JSON.stringify({ sw, manifest, onlinePlay: true, offlineStories, offlinePlay: true, pageErrors }, null, 2))
+  // 离线时直接打开深层链接：应由 Service Worker 的导航回退提供应用外壳
+  await page.goto(new URL(storyHref + '/world', base).href)
+  await page.waitForSelector('button[role=tab]')
+
+  console.log(JSON.stringify({ sw, manifest, onlinePlay: true, offlineStories, offlinePlay: true, offlineDeepLink: true, pageErrors }, null, 2))
   await browser.close()
 })().catch((error) => {
   console.error('DIST_SMOKE_FAILED ' + String((error && error.message) || error).split('\n')[0])
