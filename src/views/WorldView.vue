@@ -20,6 +20,7 @@ import NeighborsEditor from '@/components/world/NeighborsEditor.vue'
 import StagesEditor from '@/components/world/StagesEditor.vue'
 import ItemTemplatesEditor from '@/components/world/ItemTemplatesEditor.vue'
 import ItemExportDialog from '@/components/world/ItemExportDialog.vue'
+import RegionMap from '@/components/world/RegionMap.vue'
 
 const { t } = useI18n()
 const story = storyData()
@@ -30,7 +31,7 @@ const project = computed(() => story.story.find((item) => item.ifid === route.pa
 const world = ref(null)
 watch(project, (value) => { world.value = value ? ensureWorld(value) : null }, { immediate: true })
 
-const TABS = [...COLLECTION_TABS, 'passages']
+const TABS = [...COLLECTION_TABS, 'map', 'passages']
 const PASSAGE_ROW_LIMIT = 200
 const tab = ref('locations')
 const search = ref('')
@@ -81,7 +82,11 @@ const passageRows = computed(() => {
   return list
 })
 
-const tabLabel = (id) => (id === 'passages' ? t('world.tabPassages') : t(ENTITY_SCHEMAS[id].labelKey))
+const tabLabel = (id) => {
+  if (id === 'map') return t('world.map.title')
+  if (id === 'passages') return t('world.tabPassages')
+  return t(ENTITY_SCHEMAS[id].labelKey)
+}
 
 function selectTab(id) {
   tab.value = id
@@ -265,6 +270,10 @@ function openEntity(link) {
         </div>
 
         <PickerDialog v-model:open="passagePickerOpen" :title="t('world.passages.title')" :options="passageOptions" v-model="selected.passages" @change="touch" />
+      </template>
+
+      <template v-else-if="tab === 'map'">
+        <RegionMap :world="world" :project="project" @change="touch" />
       </template>
 
       <template v-else-if="tab === 'passages'">

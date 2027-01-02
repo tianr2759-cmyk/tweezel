@@ -122,6 +122,20 @@ export function newId(prefix, random = Math.random, now = Date.now) {
   return prefix + '-' + now().toString(36) + '-' + counter.toString(36) + '-' + Math.floor(random() * 1679616).toString(36)
 }
 
+function toCoordinate(v) {
+  const number = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN)
+  return Number.isFinite(number) ? number : null
+}
+
+// 地点在地区地图上的位置；没有显式位置时返回 null，由地图按展开顺序排布。
+function normalizeMapPosition(v) {
+  if (!isPlainObject(v)) return null
+  const x = toCoordinate(v.x)
+  const y = toCoordinate(v.y)
+  if (x === null || y === null) return null
+  return { x, y }
+}
+
 function normalizeNeighbors(v) {
   if (!Array.isArray(v)) return []
   const out = []
@@ -183,6 +197,7 @@ export function normalizeEntity(collection, raw) {
       description: asString(raw.description),
       tags: asTags(raw.tags),
       important: asBool(raw.important),
+      map: normalizeMapPosition(raw.map),
       neighbors: normalizeNeighbors(raw.neighbors),
       npcIds: asIdList(raw.npcIds),
       questIds: asIdList(raw.questIds)
