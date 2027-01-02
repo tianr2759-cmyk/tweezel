@@ -132,6 +132,7 @@ IndexedDB 数据库 `tweezel`（版本 1）：
 - 段落管理页与编辑器共用同一个重命名对话框（`RenameDialog.vue`），编辑器里输入的新名称会作为建议名称传入。
 - 内部逻辑视图（`src/services/passageLogic.js` + `LogicView.vue`）是只读分析：复用 `sugarCube.js` 的词法扫描，把段落正文解析成条件、检定、选项与文本节点，每个节点带源码位置与行号；无法识别的宏与 JavaScript 只显示原始代码并标记限制。点击一行通过 `selectRange` 选中对应源码，不改写正文。
 - 全局搜索与替换（`src/services/globalSearch.js` + `GlobalSearchPanel.vue`）按词法结构定位：纯文本、变量（含宏参数里的变量）、宏名、检定编号、标签、链接目标与世界资料的文本字段。替换只覆盖语义明确的位置，执行前逐条核对原文（对不上就跳过）并创建操作前保护版本；段落标题与链接目标不参与替换。
+- 全局变量与宏分析（`src/services/variableAnalysis.js` + `VariableAnalysisPanel.vue`）是只读分析：复用词法扫描区分读取与写入，StoryInit 段落与工程脚本里的写入算初始化；临时变量不参与未初始化判断。结论只来自静态字符串匹配，界面注明局限。
 
 ## 10. 尚未实现
 

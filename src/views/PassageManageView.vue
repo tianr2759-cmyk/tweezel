@@ -16,6 +16,7 @@ import AppNavbar from '@/components/AppNavbar.vue'
 import RenameDialog from '@/components/passage/RenameDialog.vue'
 import PassageGraph from '@/components/passage/PassageGraph.vue'
 import GlobalSearchPanel from '@/components/passage/GlobalSearchPanel.vue'
+import VariableAnalysisPanel from '@/components/passage/VariableAnalysisPanel.vue'
 
 const { t } = useI18n()
 const story = storyData()
@@ -151,10 +152,11 @@ function openPassage(pid) {
 
     <template v-if="project">
       <div class="px-2 pt-2 shrink-0">
-        <div role="tablist" class="flex gap-1 pb-1">
+        <div role="tablist" class="flex gap-1 pb-1 overflow-x-auto">
           <button type="button" role="tab" :aria-selected="mode === 'list'" class="btn btn-sm min-h-[44px]" :class="mode === 'list' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'list'">{{ t('passage.list') }}</button>
           <button type="button" role="tab" :aria-selected="mode === 'graph'" class="btn btn-sm min-h-[44px]" :class="mode === 'graph' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'graph'">{{ t('passage.graph.title') }}</button>
-          <button type="button" role="tab" :aria-selected="mode === 'search'" class="btn btn-sm min-h-[44px]" :class="mode === 'search' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'search'">{{ t('search.title') }}</button>
+          <button type="button" role="tab" :aria-selected="mode === 'search'" class="btn btn-sm min-h-[44px] shrink-0" :class="mode === 'search' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'search'">{{ t('search.title') }}</button>
+          <button type="button" role="tab" :aria-selected="mode === 'analysis'" class="btn btn-sm min-h-[44px] shrink-0" :class="mode === 'analysis' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'analysis'">{{ t('analysis.title') }}</button>
         </div>
       </div>
 
@@ -164,6 +166,10 @@ function openPassage(pid) {
 
       <template v-else-if="mode === 'search'">
         <GlobalSearchPanel :project="project" @change="touch" />
+      </template>
+
+      <template v-else-if="mode === 'analysis'">
+        <VariableAnalysisPanel :project="project" />
       </template>
 
       <template v-else>

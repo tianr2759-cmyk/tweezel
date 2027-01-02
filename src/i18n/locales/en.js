@@ -678,5 +678,30 @@ export default {
     applied: 'Replaced {count} occurrence(s).',
     appliedSkipped: 'Replaced {count} occurrence(s); {skipped} were skipped because the content changed.',
     snapshotLabel: 'Before global replace: {query}'
+  },
+  analysis: {
+    title: 'Variables & macros',
+    hint: 'Read-only analysis: where each variable is initialised, modified and read, plus suspected problems.',
+    summary: '{variables} variable(s) · {uninitialized} possibly uninitialised · {duplicates} duplicate check id(s) · {unknown} unrecognised macro(s)',
+    search: 'Search variable names',
+    variables: 'Variables',
+    noVariables: 'No matching variables.',
+    story: 'Story variable',
+    temp: 'Temporary variable',
+    uninitialized: 'Possibly uninitialised',
+    uninitializedBadge: 'Uninitialised',
+    uninitializedHint: 'These variables are only read and no write was found. Dynamic assignments and runtime-generated variables cannot be detected, so this is only a hint.',
+    duplicates: 'Duplicate check ids',
+    unknownMacros: 'Unrecognised macros',
+    unknownHint: 'Not in the standard macro list and not defined in the project script; they may come from an external library or runtime logic.',
+    customMacros: 'Macros defined in the project script',
+    declarations: 'Declarations in the project script',
+    initialized: 'Initialised in',
+    writes: 'Modified in',
+    reads: 'Read in',
+    none: 'None',
+    properties: 'Properties accessed',
+    counts: 'init {init} · write {write} · read {read}',
+    limits: 'Limits: static string analysis only. Dynamic JavaScript, custom execution logic and runtime-generated variables cannot be detected; temporary variables do not persist across passages and are excluded from the uninitialised check.'
   }
 }

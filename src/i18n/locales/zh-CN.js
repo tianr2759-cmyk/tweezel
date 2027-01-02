@@ -678,5 +678,30 @@ export default {
     applied: '已替换 {count} 处。',
     appliedSkipped: '已替换 {count} 处，另有 {skipped} 处因内容已变化而跳过。',
     snapshotLabel: '全局替换前：{query}'
+  },
+  analysis: {
+    title: '变量与宏',
+    hint: '只读分析：变量的初始化、修改与读取位置，以及疑似问题。',
+    summary: '变量 {variables} 个 · 疑似未初始化 {uninitialized} 个 · 重复检定编号 {duplicates} 个 · 无法识别的宏 {unknown} 个',
+    search: '搜索变量名',
+    variables: '变量',
+    noVariables: '没有匹配的变量。',
+    story: '故事变量',
+    temp: '临时变量',
+    uninitialized: '疑似未初始化',
+    uninitializedBadge: '未初始化',
+    uninitializedHint: '这些变量只被读取，没有找到任何写入。动态赋值或运行时生成的变量无法识别，因此这里只是提示。',
+    duplicates: '重复检定编号',
+    unknownMacros: '无法识别的宏',
+    unknownHint: '既不在标准宏表里，也没有在工程脚本里找到定义；可能由外部库或运行时逻辑提供。',
+    customMacros: '工程脚本里定义的宏',
+    declarations: '工程脚本里的声明',
+    initialized: '初始化位置',
+    writes: '修改位置',
+    reads: '读取位置',
+    none: '没有',
+    properties: '访问的属性',
+    counts: '初始化 {init} · 修改 {write} · 读取 {read}',
+    limits: '局限：只做静态字符串分析。动态 JavaScript、自定义执行逻辑与运行时生成的变量无法识别；临时变量不跨段落保留，不参与未初始化判断。'
   }
 }
