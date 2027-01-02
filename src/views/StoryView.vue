@@ -8,6 +8,7 @@ import Compressor from 'compressorjs'
 import { storyData } from '@/stores/story'
 import { useSettings } from '@/stores/settings'
 import { nextPid, nextImageId } from '@/services/storyModel'
+import { ensureWorld, removePassageRefs } from '@/services/world/model'
 import { analyzePassageLinks } from '@/services/linkAnalysis'
 import { compact } from '@/services/text'
 import { confirm } from '@/composables/confirm'
@@ -88,6 +89,8 @@ async function deletePassage(pid) {
   })
   if (!ok) return
   project.value.passage = passageList.value.filter((p) => p.pid !== pid)
+  // 段落删除后，清理世界资料里指向它的关联（段落编号不会再出现）。
+  removePassageRefs(ensureWorld(project.value), pid)
   touch()
 }
 
@@ -136,6 +139,11 @@ async function deleteImage(id) {
   <div class="relative flex flex-col h-full min-h-0">
     <AppNavbar :title="project ? project.title : $t('common.back')">
       <template #actions>
+        <router-link v-if="project" :to="`/story/${project.ifid}/world`">
+          <button tabindex="0" class="btn btn-ghost btn-square" :aria-label="$t('world.title')" :title="$t('world.title')">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0 0a14.5 14.5 0 000-18m0 18a14.5 14.5 0 010-18M3.6 9h16.8M3.6 15h16.8" /></svg>
+          </button>
+        </router-link>
         <router-link v-if="project" :to="`/story/${project.ifid}/global`">
           <button tabindex="0" class="btn btn-ghost btn-square" :aria-label="$t('global.title')">
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">

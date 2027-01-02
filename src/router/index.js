@@ -4,6 +4,7 @@ import StoryView from '../views/StoryView.vue'
 import StoryEdit from '../views/StoryEdit.vue'
 import GlobalSettingStory from '../views/GlobalSettingStory.vue'
 import PlayStory from '../views/PlayStory.vue'
+import WorldView from '../views/WorldView.vue'
 
 const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
@@ -32,6 +33,11 @@ const router = createRouter({
       path: '/story/:id/play',
       name: 'play story',
       component: PlayStory,
+    },
+    {
+      path: '/story/:id/world',
+      name: 'world',
+      component: WorldView,
     },
     { path: '/:pathMatch(.*)*', name: 'NotFound', component: MainView },
   ],
