@@ -43,6 +43,16 @@ const newName = ref('')
 const passagePickerOpen = ref(false)
 const exportOpen = ref(false)
 
+// 从全局搜索跳转过来时，直接打开对应的资料（必须放在状态声明之后）
+watch(() => route.query.select, (value) => {
+  if (typeof value !== 'string') return
+  const [collection, id] = value.split(':')
+  if (!ENTITY_SCHEMAS[collection] || !id) return
+  tab.value = collection
+  selectedId.value = id
+  search.value = ''
+}, { immediate: true })
+
 const schema = computed(() => ENTITY_SCHEMAS[tab.value] || null)
 const collection = computed(() => (world.value && ENTITY_SCHEMAS[tab.value] ? world.value[tab.value] : []))
 const selected = computed(() => collection.value.find((entity) => entity.id === selectedId.value) || null)

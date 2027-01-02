@@ -139,6 +139,15 @@ function onLocate(payload) {
   closeModal('additional-modal')
   selectRange(view, payload.from, payload.to)
 }
+
+// 从全局搜索跳转过来时，选中对应的源代码位置
+function onEditorReady() {
+  const raw = route.query.sel
+  if (typeof raw !== 'string') return
+  const match = /^(\d+)-(\d+)$/.exec(raw)
+  if (!match) return
+  selectRange(getView(), Number(match[1]), Number(match[2]))
+}
 </script>
 
 <template>
@@ -188,6 +197,7 @@ function onLocate(payload) {
           :mode="settings.editor.mode"
           :placeholder="$t('editor.codePlaceholder')"
           @update:model-value="touch"
+          @ready="onEditorReady"
           @snippet="snippet = $event"
         />
       </div>

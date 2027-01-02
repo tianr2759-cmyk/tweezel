@@ -646,5 +646,37 @@ export default {
     unknown: 'Unrecognised macro',
     and: 'and',
     or: 'or'
+  },
+  search: {
+    title: 'Search and replace',
+    placeholder: 'Search titles, text, variables, macros, check ids, tags, links or data',
+    run: 'Search',
+    hint: 'Enter a keyword and tap Search.',
+    empty: 'Nothing matched.',
+    summary: '{count} match(es)',
+    more: '{count} more are not shown; narrow the search.',
+    caseSensitive: 'Case sensitive',
+    scope: {
+      title: 'Title',
+      text: 'Text',
+      variable: 'Story variable',
+      temp: 'Temporary variable',
+      macro: 'Macro name',
+      check: 'Check id',
+      tag: 'Tag',
+      link: 'Link',
+      world: 'Project data'
+    },
+    replaceTitle: 'Global replace',
+    replaceHint: 'Only positions with unambiguous meaning are replaced (plain text, variable names, macro names, check ids, tags and data text). Use Rename for passage titles and link targets. A safety snapshot is created before replacing and can be restored from History.',
+    replacement: 'Replace with',
+    preview: 'Preview replace',
+    planSummary: '{count} replacement(s) planned',
+    selectAll: 'Select all',
+    clearAll: 'Clear all',
+    apply: 'Replace ({count})',
+    applied: 'Replaced {count} occurrence(s).',
+    appliedSkipped: 'Replaced {count} occurrence(s); {skipped} were skipped because the content changed.',
+    snapshotLabel: 'Before global replace: {query}'
   }
 }

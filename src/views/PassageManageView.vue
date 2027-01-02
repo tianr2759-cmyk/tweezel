@@ -15,6 +15,7 @@ import { toast } from '@/services/toast'
 import AppNavbar from '@/components/AppNavbar.vue'
 import RenameDialog from '@/components/passage/RenameDialog.vue'
 import PassageGraph from '@/components/passage/PassageGraph.vue'
+import GlobalSearchPanel from '@/components/passage/GlobalSearchPanel.vue'
 
 const { t } = useI18n()
 const story = storyData()
@@ -153,11 +154,16 @@ function openPassage(pid) {
         <div role="tablist" class="flex gap-1 pb-1">
           <button type="button" role="tab" :aria-selected="mode === 'list'" class="btn btn-sm min-h-[44px]" :class="mode === 'list' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'list'">{{ t('passage.list') }}</button>
           <button type="button" role="tab" :aria-selected="mode === 'graph'" class="btn btn-sm min-h-[44px]" :class="mode === 'graph' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'graph'">{{ t('passage.graph.title') }}</button>
+          <button type="button" role="tab" :aria-selected="mode === 'search'" class="btn btn-sm min-h-[44px]" :class="mode === 'search' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'search'">{{ t('search.title') }}</button>
         </div>
       </div>
 
       <template v-if="mode === 'graph'">
         <PassageGraph :story="project" @open="openPassage" />
+      </template>
+
+      <template v-else-if="mode === 'search'">
+        <GlobalSearchPanel :project="project" @change="touch" />
       </template>
 
       <template v-else>

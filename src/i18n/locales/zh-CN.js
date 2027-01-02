@@ -646,5 +646,37 @@ export default {
     unknown: '无法识别的宏',
     and: '且',
     or: '或'
+  },
+  search: {
+    title: '搜索与替换',
+    placeholder: '搜索标题、正文、变量、宏、检定编号、标签、链接或资料',
+    run: '搜索',
+    hint: '输入关键词后点"搜索"。',
+    empty: '没有找到匹配的内容。',
+    summary: '共 {count} 处匹配',
+    more: '还有 {count} 处没有显示，请缩小范围。',
+    caseSensitive: '区分大小写',
+    scope: {
+      title: '标题',
+      text: '正文',
+      variable: '故事变量',
+      temp: '临时变量',
+      macro: '宏名称',
+      check: '检定编号',
+      tag: '标签',
+      link: '剧情链接',
+      world: '工程资料'
+    },
+    replaceTitle: '全局替换',
+    replaceHint: '只替换语义明确的位置（纯文本、变量名、宏名、检定编号、标签与资料文本）；段落标题与链接目标请用"重命名"。执行前会自动创建保护版本，可在"历史版本"里恢复。',
+    replacement: '替换为',
+    preview: '预览替换',
+    planSummary: '将替换 {count} 处',
+    selectAll: '全选',
+    clearAll: '全不选',
+    apply: '执行替换（{count} 处）',
+    applied: '已替换 {count} 处。',
+    appliedSkipped: '已替换 {count} 处，另有 {skipped} 处因内容已变化而跳过。',
+    snapshotLabel: '全局替换前：{query}'
   }
 }
