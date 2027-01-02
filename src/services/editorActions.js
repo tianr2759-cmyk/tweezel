@@ -76,3 +76,14 @@ export function runCommand(view, name) {
   view.focus()
   return handled !== false
 }
+
+// 选中一段源代码并滚动到可见位置（内部逻辑视图的定位）。组合输入进行中不执行。
+export function selectRange(view, from, to) {
+  if (!canAct(view)) return false
+  const length = view.state.doc.length
+  const anchor = Math.max(0, Math.min(length, Number(from) || 0))
+  const head = Math.max(0, Math.min(length, Number(to) || 0))
+  view.dispatch({ selection: { anchor, head }, scrollIntoView: true })
+  view.focus()
+  return true
+}

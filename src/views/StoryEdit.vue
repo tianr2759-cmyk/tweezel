@@ -7,7 +7,8 @@ import { storyData } from '@/stores/story'
 import { useSettings } from '@/stores/settings'
 import { session } from '@/services/session'
 import { toast } from '@/services/toast'
-import { insertText, insertSnippet, runCommand, canAct } from '@/services/editorActions'
+import { insertText, insertSnippet, runCommand, canAct, selectRange } from '@/services/editorActions'
+import LogicView from '@/components/editor/LogicView.vue'
 import AppNavbar from '@/components/AppNavbar.vue'
 import CodeEditor from '@/components/CodeEditor.vue'
 import EditorSettings from '@/components/EditorSettings.vue'
@@ -120,12 +121,33 @@ const openModal = (id) => {
   const element = document.getElementById(id)
   if (element && !element.open) element.showModal()
 }
+const closeModal = (id) => {
+  const element = document.getElementById(id)
+  if (element && element.open) element.close()
+}
+
+const openLogic = () => {
+  modalTab.value = 'logic'
+  openModal('additional-modal')
+}
+
+// 逻辑视图里点击某一行：选中对应的源代码并关闭弹窗
+function onLocate(payload) {
+  const view = getView()
+  if (!view || !payload) return
+  // 先关弹窗再选中，避免关闭弹窗时焦点被收回到按钮上
+  closeModal('additional-modal')
+  selectRange(view, payload.from, payload.to)
+}
 </script>
 
 <template>
   <div class="flex flex-col h-full min-h-0">
     <AppNavbar :title="$t('editor.title')">
       <template #actions>
+        <button tabindex="0" class="btn btn-ghost btn-square" :aria-label="$t('logic.title')" :title="$t('logic.title')" @click="openLogic">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h4m4 0h8M4 12h4m4 0h8M4 18h4m4 0h8M8 6v12" /></svg>
+        </button>
         <button type="button" class="btn btn-ghost btn-sm min-h-[44px] px-2" :aria-label="$t('mode.hint')" :title="$t('mode.hint')" @click="toggleMode">
           {{ settings.editor.mode === 'code' ? $t('mode.story') : $t('mode.code') }}
         </button>
@@ -193,10 +215,14 @@ const openModal = (id) => {
         <div class="tabs tabs-boxed mb-3 mr-8">
           <button class="tab grow min-h-[44px]" :class="{ 'tab-active': modalTab === 'tags' }" @click="modalTab = 'tags'">{{ $t('editor.tags') }}</button>
           <button class="tab grow min-h-[44px]" :class="{ 'tab-active': modalTab === 'display' }" @click="modalTab = 'display'">{{ $t('editor.display') }}</button>
+          <button class="tab grow min-h-[44px]" :class="{ 'tab-active': modalTab === 'logic' }" @click="modalTab = 'logic'">{{ $t('logic.tab') }}</button>
         </div>
         <div v-if="modalTab === 'tags'">
           <p class="py-1 text-sm">{{ $t('editor.tagsHint') }}</p>
           <input v-if="passage" v-model="passage.tags" type="text" class="input input-bordered w-full min-h-[44px]" @input="touch" />
+        </div>
+        <div v-else-if="modalTab === 'logic'">
+          <LogicView v-if="passage" :text="passage.data" @locate="onLocate" />
         </div>
         <EditorSettings v-else />
       </div>

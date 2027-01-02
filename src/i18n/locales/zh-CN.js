@@ -619,5 +619,32 @@ export default {
       fit: '适应全部',
       tooMany: '段落共 {count} 个，关系图只显示前 {max} 个；请用列表搜索定位。'
     }
+  },
+  logic: {
+    title: '逻辑',
+    tab: '逻辑',
+    hint: '只读分析，不会修改正文；点击任意一行可以定位到源代码。',
+    empty: '这个段落里没有可识别的结构。',
+    limits: '有 {count} 处无法分析，已按原始代码显示。',
+    limitsNone: '没有发现无法识别的内容。',
+    limitBadge: '未分析',
+    if: '如果',
+    elseif: '否则如果',
+    else: '否则',
+    check: '检定',
+    success: '成功',
+    failure: '失败',
+    critical: '大成功',
+    fumble: '大失败',
+    body: '主体',
+    case: '情况',
+    default: '默认',
+    option: '选项',
+    text: '文本',
+    block: '结构块',
+    javascript: 'JavaScript（未分析）',
+    unknown: '无法识别的宏',
+    and: '且',
+    or: '或'
   }
 }

@@ -619,5 +619,32 @@ export default {
       fit: 'Fit all',
       tooMany: '{count} passages in total; the graph shows the first {max}. Use the list search to locate the rest.'
     }
+  },
+  logic: {
+    title: 'Logic',
+    tab: 'Logic',
+    hint: 'Read-only analysis; nothing is modified. Tap any row to jump to the source.',
+    empty: 'No recognisable structure in this passage.',
+    limits: '{count} part(s) could not be analysed and are shown as raw code.',
+    limitsNone: 'Nothing unrecognised was found.',
+    limitBadge: 'Not analysed',
+    if: 'If',
+    elseif: 'Else if',
+    else: 'Else',
+    check: 'Check',
+    success: 'Success',
+    failure: 'Failure',
+    critical: 'Critical success',
+    fumble: 'Critical failure',
+    body: 'Body',
+    case: 'Case',
+    default: 'Default',
+    option: 'Option',
+    text: 'Text',
+    block: 'Block',
+    javascript: 'JavaScript (not analysed)',
+    unknown: 'Unrecognised macro',
+    and: 'and',
+    or: 'or'
   }
 }
