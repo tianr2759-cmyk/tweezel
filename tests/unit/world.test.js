@@ -28,8 +28,18 @@ const storyWith = (passages) => ({
   passage: passages
 })
 
-test('空世界只有四个集合与版本号', () => {
-  assert.deepEqual(emptyWorld(), { version: WORLD_VERSION, locations: [], npcs: [], attributes: [], quests: [] })
+test('空世界包含五个集合、物品配置与版本号', () => {
+  const world = emptyWorld()
+  assert.equal(world.version, WORLD_VERSION)
+  assert.deepEqual(world.locations, [])
+  assert.deepEqual(world.npcs, [])
+  assert.deepEqual(world.attributes, [])
+  assert.deepEqual(world.quests, [])
+  assert.deepEqual(world.items, [])
+  assert.deepEqual(world.itemConfig, {
+    attributes: [],
+    export: { shape: 'object', fields: ['name', 'description', 'category', 'price', 'weight', 'rarity'], variable: '$items', numeric: false }
+  })
 })
 
 test('规范化：垃圾输入得到空集合，未知字段原样保留', () => {
@@ -171,7 +181,7 @@ test('地点层级：按深度优先展开，成环与父节点缺失的地点�
   assert.deepEqual(flat.filter((item) => item.detached).map((item) => item.entity.name).sort(), ['环乙', '环甲'])
   assert.deepEqual(locationPath(world, 'market').map((l) => l.name), ['黑鸦领', '中心城镇', '集市'])
   assert.deepEqual(locationPath(world, 'ring-a').map((l) => l.name), ['环乙', '环甲'])
-  assert.deepEqual(worldCounts(world), { locations: 7, npcs: 0, attributes: 0, quests: 0 })
+  assert.deepEqual(worldCounts(world), { locations: 7, npcs: 0, attributes: 0, quests: 0, items: 0 })
 })
 
 test('关联查询：段落反查与失效引用', () => {

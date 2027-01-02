@@ -365,6 +365,7 @@ export default {
     tabAttributes: '属性与技能',
     tabQuests: '任务',
     tabPassages: '段落',
+    tabItems: '物品',
     search: '搜索名称、标识、描述或标签',
     empty: '还没有资料。',
     add: '新建',
@@ -410,7 +411,11 @@ export default {
       prerequisites: '前置条件',
       failConditions: '失败条件',
       timeLimit: '时间限制',
-      locations: '相关地点'
+      locations: '相关地点',
+      itemCategory: '类别',
+      itemPrice: '价格',
+      itemWeight: '重量',
+      itemRarity: '稀有度'
     },
     kind: { attribute: '基础属性', skill: '技能' },
     type: { main: '主线', side: '支线', hidden: '隐藏', repeatable: '可重复' },
@@ -455,6 +460,38 @@ export default {
       search: '搜索段落名称',
       empty: '没有关联资料。'
     },
-    picker: { search: '搜索', done: '完成', clear: '清空', noMatch: '没有匹配项' }
+    picker: { search: '搜索', done: '完成', clear: '清空', noMatch: '没有匹配项' },
+    items: {
+      templates: '相关代码模板',
+      templateName: '模板名称',
+      templateCode: '代码',
+      addTemplate: '添加模板',
+      copy: '复制',
+      copied: '已复制',
+      attributes: '自定义属性',
+      attributesHint: '在这里定义物品的额外属性（例如装备槽位、耐久），每件物品都会出现这些输入框。',
+      noAttributes: '还没有自定义属性。',
+      attributeKey: '字段名',
+      attributeLabel: '显示名称',
+      addAttribute: '添加属性',
+      configButton: '数据结构与导出',
+      configTitle: '物品数据结构与导出',
+      structure: '数据结构',
+      shape: '导出形状',
+      shapeObject: '对象（按唯一标识）',
+      shapeArray: '数组',
+      variable: '变量名',
+      variableInvalid: '变量名不是合法标识符，生成时会退回 $items。',
+      fields: '包含字段',
+      field: { name: '名称', description: '描述', category: '类别', price: '价格', weight: '重量', rarity: '稀有度' },
+      numeric: '价格与重量按数字导出',
+      generate: '生成代码',
+      kindJson: 'JSON',
+      kindJs: 'JavaScript',
+      kindSugarCube: 'SugarCube 初始化',
+      output: '生成的代码',
+      download: '下载',
+      notWritten: '生成的代码不会写入工程，也不会覆盖你已有的物品数据库；请自行复制到需要的位置。'
+    }
   }
 }

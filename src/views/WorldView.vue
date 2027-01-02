@@ -1,4 +1,4 @@
-// 世界工作区：地点（世界结构）、人物、属性与技能、任务，以及按段落反查关联资料。
+// 世界工作区：地点（世界结构）、人物、属性与技能、任务、物品，以及按段落反查关联资料。
 // 资料直接保存在工程对象上（story.world），改动后交给自动保存；导出的游戏与 Twee 不读取这些资料。
 <script setup>
 import { ref, computed, watch } from 'vue'
@@ -18,6 +18,8 @@ import PickerDialog from '@/components/world/PickerDialog.vue'
 import CustomFields from '@/components/world/CustomFields.vue'
 import NeighborsEditor from '@/components/world/NeighborsEditor.vue'
 import StagesEditor from '@/components/world/StagesEditor.vue'
+import ItemTemplatesEditor from '@/components/world/ItemTemplatesEditor.vue'
+import ItemExportDialog from '@/components/world/ItemExportDialog.vue'
 
 const { t } = useI18n()
 const story = storyData()
@@ -35,6 +37,7 @@ const search = ref('')
 const selectedId = ref('')
 const newName = ref('')
 const passagePickerOpen = ref(false)
+const exportOpen = ref(false)
 
 const schema = computed(() => ENTITY_SCHEMAS[tab.value] || null)
 const collection = computed(() => (world.value && ENTITY_SCHEMAS[tab.value] ? world.value[tab.value] : []))
@@ -99,7 +102,23 @@ function subtitle(entity) {
   if (tab.value === 'npcs') return [entity.role, entity.faction, entity.job].filter(Boolean).join(' · ')
   if (tab.value === 'attributes') return [t('world.kind.' + entity.kind), entity.variable].filter(Boolean).join(' · ')
   if (tab.value === 'quests') return [t('world.type.' + entity.type), t('world.stageCount', { count: entity.stages.length })].join(' · ')
+  if (tab.value === 'items') return [entity.category, entity.rarity].filter(Boolean).join(' · ')
   return ''
+}
+
+const itemAttributes = computed(() => (tab.value === 'items' && world.value && world.value.itemConfig && Array.isArray(world.value.itemConfig.attributes) ? world.value.itemConfig.attributes : []))
+
+function setItemAttr(key, value) {
+  if (!selected.value) return
+  if (!selected.value.attrs || typeof selected.value.attrs !== 'object') selected.value.attrs = {}
+  selected.value.attrs[key] = value
+  touch()
+}
+
+function applyItemConfig(next) {
+  if (!world.value) return
+  world.value.itemConfig = next
+  touch()
 }
 
 const passageName = (pid) => {
@@ -197,6 +216,21 @@ function openEntity(link) {
           <NeighborsEditor v-if="tab === 'locations'" v-model="selected.neighbors" :options="optionsFor('locations', selected.id)" @change="touch" />
           <StagesEditor v-if="tab === 'quests'" v-model="selected.stages" @change="touch" />
 
+          <section v-if="tab === 'items'" class="mt-4 flex flex-col gap-2">
+            <h2 class="font-semibold text-sm">{{ t('world.items.attributes') }}</h2>
+            <p v-if="itemAttributes.length === 0" class="text-xs opacity-70">{{ t('world.items.noAttributes') }}</p>
+            <div v-for="attribute in itemAttributes" :key="attribute.key" class="form-control">
+              <label class="label py-1" :for="'world-attr-' + attribute.key"><span class="label-text text-xs">{{ attribute.label || attribute.key }}</span></label>
+              <input :id="'world-attr-' + attribute.key" :value="(selected.attrs && selected.attrs[attribute.key]) || ''" type="text" class="input input-bordered w-full min-h-[44px]" @input="setItemAttr(attribute.key, $event.target.value)" />
+            </div>
+            <button type="button" class="btn btn-sm min-h-[44px] self-start" @click="exportOpen = true">{{ t('world.items.configButton') }}</button>
+          </section>
+
+          <section v-if="tab === 'items'" class="mt-4">
+            <h2 class="font-semibold text-sm mb-2">{{ t('world.items.templates') }}</h2>
+            <ItemTemplatesEditor v-model="selected.templates" @change="touch" />
+          </section>
+
           <section class="mt-4">
             <h2 class="font-semibold text-sm mb-1">{{ t('world.passages.title') }}</h2>
             <p class="text-xs opacity-70 mb-2">{{ t('world.passages.count', { count: selected.passages.length }) }}</p>
@@ -260,6 +294,9 @@ function openEntity(link) {
         <div class="p-2 shrink-0">
           <input v-model="search" type="text" :placeholder="t('world.search')" :aria-label="t('world.search')" class="input input-bordered w-full min-h-[44px]" />
         </div>
+        <div v-if="tab === 'items'" class="px-2 pb-2 shrink-0">
+          <button type="button" class="btn btn-sm min-h-[44px]" @click="exportOpen = true">{{ t('world.items.configButton') }}</button>
+        </div>
         <div class="flex-1 min-h-0 overflow-auto px-2 pb-28">
           <p v-if="rows.length === 0" class="p-4 text-sm opacity-70">{{ t('world.empty') }}</p>
           <ul v-else class="flex flex-col">
@@ -281,6 +318,8 @@ function openEntity(link) {
           </button>
         </div>
       </template>
+
+      <ItemExportDialog v-model:open="exportOpen" :config="world.itemConfig" :items="world.items" @update:config="applyItemConfig" @change="touch" />
 
       <dialog id="world-create-modal" class="modal modal-bottom sm:modal-middle">
         <div class="modal-box">

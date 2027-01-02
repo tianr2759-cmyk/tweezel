@@ -72,7 +72,20 @@ export const ENTITY_SCHEMAS = {
       { key: 'locationIds', type: 'refs', target: 'locations', labelKey: 'world.f.locations' },
       NOTES
     ]
+  },
+  items: {
+    labelKey: 'world.tabItems',
+    fields: [
+      NAME,
+      KEY,
+      { key: 'description', type: 'textarea', labelKey: 'world.f.description' },
+      { key: 'category', type: 'text', labelKey: 'world.f.itemCategory' },
+      { key: 'price', type: 'text', labelKey: 'world.f.itemPrice' },
+      { key: 'weight', type: 'text', labelKey: 'world.f.itemWeight' },
+      { key: 'rarity', type: 'text', labelKey: 'world.f.itemRarity' },
+      NOTES
+    ]
   }
 }
 
-export const COLLECTION_TABS = ['locations', 'npcs', 'attributes', 'quests']
+export const COLLECTION_TABS = ['locations', 'npcs', 'attributes', 'quests', 'items']

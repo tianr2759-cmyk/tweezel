@@ -365,6 +365,7 @@ export default {
     tabAttributes: 'Attributes & skills',
     tabQuests: 'Quests',
     tabPassages: 'Passages',
+    tabItems: 'Items',
     search: 'Search name, id, description or tags',
     empty: 'Nothing here yet.',
     add: 'Add',
@@ -410,7 +411,11 @@ export default {
       prerequisites: 'Prerequisites',
       failConditions: 'Failure conditions',
       timeLimit: 'Time limit',
-      locations: 'Related locations'
+      locations: 'Related locations',
+      itemCategory: 'Category',
+      itemPrice: 'Price',
+      itemWeight: 'Weight',
+      itemRarity: 'Rarity'
     },
     kind: { attribute: 'Attribute', skill: 'Skill' },
     type: { main: 'Main', side: 'Side', hidden: 'Hidden', repeatable: 'Repeatable' },
@@ -455,6 +460,38 @@ export default {
       search: 'Search passage name',
       empty: 'No linked data.'
     },
-    picker: { search: 'Search', done: 'Done', clear: 'Clear', noMatch: 'No matches' }
+    picker: { search: 'Search', done: 'Done', clear: 'Clear', noMatch: 'No matches' },
+    items: {
+      templates: 'Related code templates',
+      templateName: 'Template name',
+      templateCode: 'Code',
+      addTemplate: 'Add template',
+      copy: 'Copy',
+      copied: 'Copied',
+      attributes: 'Custom attributes',
+      attributesHint: 'Define extra item attributes here (for example slot or durability). Every item gets an input for each of them.',
+      noAttributes: 'No custom attributes yet.',
+      attributeKey: 'Field name',
+      attributeLabel: 'Label',
+      addAttribute: 'Add attribute',
+      configButton: 'Structure and export',
+      configTitle: 'Item structure and export',
+      structure: 'Structure',
+      shape: 'Export shape',
+      shapeObject: 'Object (keyed by unique id)',
+      shapeArray: 'Array',
+      variable: 'Variable name',
+      variableInvalid: 'The variable name is not a valid identifier; generation falls back to $items.',
+      fields: 'Included fields',
+      field: { name: 'Name', description: 'Description', category: 'Category', price: 'Price', weight: 'Weight', rarity: 'Rarity' },
+      numeric: 'Export price and weight as numbers',
+      generate: 'Generate code',
+      kindJson: 'JSON',
+      kindJs: 'JavaScript',
+      kindSugarCube: 'SugarCube init',
+      output: 'Generated code',
+      download: 'Download',
+      notWritten: 'Generated code is never written into the project and never overwrites your existing item database. Copy it wherever you need it.'
+    }
   }
 }

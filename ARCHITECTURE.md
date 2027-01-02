@@ -119,6 +119,7 @@ IndexedDB 数据库 `tweezel`（版本 1）：
 - 规范化是宽松的：补齐缺失字段、保留作者写入的未知字段、编号重复时保留数据只换编号；无法识别的条目丢弃。
 - 删除资料时清理指向它的引用；删除地点不会连带删除下级地点，下级地点变为顶层。
 - 引用分析（`src/services/world/analysis.js`）只做静态字符串匹配，结果是只读提示，不写入工程。
+- 物品资料在同一个 `story.world` 里（`items` 集合与 `itemConfig`）。`itemConfig` 记录作者定义的自定义属性与导出设置；`src/services/world/itemsExport.js` 是纯函数，只在作者明确点击时生成 JSON、JavaScript 或 SugarCube 初始化语句，结果用于复制或下载，从不写入工程。
 
 ## 9. 尚未实现
 

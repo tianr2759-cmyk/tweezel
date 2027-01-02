@@ -5,12 +5,14 @@
 //   3. 这里只做编辑阶段的资料管理：不生成、不修改任何剧情代码，也不改变游戏内的地图或任务逻辑。
 
 export const WORLD_VERSION = 1
-export const COLLECTIONS = ['locations', 'npcs', 'attributes', 'quests']
+export const COLLECTIONS = ['locations', 'npcs', 'attributes', 'quests', 'items']
 export const LINK_KINDS = ['road', 'indoor', 'special']
 export const QUEST_TYPES = ['main', 'side', 'hidden', 'repeatable']
 export const ATTRIBUTE_KINDS = ['attribute', 'skill']
+// 物品可以导出到游戏里的字段。作者可以只导出其中一部分。
+export const ITEM_FIELDS = ['name', 'description', 'category', 'price', 'weight', 'rarity']
 
-const PREFIX = { locations: 'loc', npcs: 'npc', attributes: 'attr', quests: 'quest' }
+const PREFIX = { locations: 'loc', npcs: 'npc', attributes: 'attr', quests: 'quest', items: 'item' }
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const asString = (v, fallback = '') => (typeof v === 'string' ? v : fallback)
@@ -52,6 +54,64 @@ function asLines(v) {
 function asFields(v) {
   if (!Array.isArray(v)) return []
   return v.filter(isPlainObject).map((f) => ({ key: asString(f.key), value: asString(f.value) }))
+}
+
+// 物品的自定义属性：键值对，值统一按文本保存（不假设数值语义）。
+function asAttrs(v) {
+  if (!isPlainObject(v)) return {}
+  const out = {}
+  for (const key of Object.keys(v)) {
+    const name = String(key).trim()
+    if (!name) continue
+    const value = v[key]
+    out[name] = typeof value === 'string' ? value : (value === null || value === undefined ? '' : String(value))
+  }
+  return out
+}
+
+// 物品的相关代码模板：名称 + 代码。只作为资料保存，不会自动写入剧情。
+function asItemTemplates(v) {
+  if (!Array.isArray(v)) return []
+  return v.filter(isPlainObject).map((item) => ({ name: asString(item.name), code: asString(item.code) }))
+}
+
+export function defaultItemConfig() {
+  return {
+    attributes: [],
+    export: { shape: 'object', fields: ITEM_FIELDS.slice(), variable: '$items', numeric: false }
+  }
+}
+
+function normalizeItemAttributes(v) {
+  if (!Array.isArray(v)) return []
+  const out = []
+  const seen = new Set()
+  for (const raw of v) {
+    if (!isPlainObject(raw)) continue
+    const key = asString(raw.key).trim()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    out.push({ key, label: asString(raw.label) })
+  }
+  return out
+}
+
+// 物品的数据结构与导出设置：作者定义的自定义属性、导出形状、包含字段、变量名。
+export function normalizeItemConfig(raw) {
+  const source = isPlainObject(raw) ? raw : {}
+  const exportRaw = isPlainObject(source.export) ? source.export : {}
+  const fields = Array.isArray(exportRaw.fields) ? exportRaw.fields.filter((field) => ITEM_FIELDS.includes(field)) : ITEM_FIELDS.slice()
+  return {
+    ...source,
+    attributes: normalizeItemAttributes(source.attributes),
+    export: {
+      ...exportRaw,
+      shape: exportRaw.shape === 'array' ? 'array' : 'object',
+      fields,
+      variable: asString(exportRaw.variable).trim() || '$items',
+      numeric: asBool(exportRaw.numeric)
+    }
+  }
 }
 
 let counter = 0
@@ -170,11 +230,32 @@ export function normalizeEntity(collection, raw) {
       locationIds: asIdList(raw.locationIds)
     }
   }
+  if (collection === 'items') {
+    return {
+      ...raw,
+      ...common,
+      description: asString(raw.description),
+      category: asString(raw.category),
+      price: asString(raw.price),
+      weight: asString(raw.weight),
+      rarity: asString(raw.rarity),
+      attrs: asAttrs(raw.attrs),
+      templates: asItemTemplates(raw.templates)
+    }
+  }
   return { ...raw, ...common }
 }
 
 export function emptyWorld() {
-  return { version: WORLD_VERSION, locations: [], npcs: [], attributes: [], quests: [] }
+  return {
+    version: WORLD_VERSION,
+    locations: [],
+    npcs: [],
+    attributes: [],
+    quests: [],
+    items: [],
+    itemConfig: defaultItemConfig()
+  }
 }
 
 // 规范化整个世界。编号重复时保留数据、只换编号；无法识别的条目丢弃。
@@ -194,6 +275,7 @@ export function normalizeWorld(raw) {
     }
     world[collection] = out
   }
+  world.itemConfig = normalizeItemConfig(source.itemConfig)
   return world
 }
 
