@@ -100,6 +100,9 @@ test('组合输入期间不重置编辑器、不提前保存，提交后文本�
   await client.send('Input.insertText', { text: '铁' })
   await expect(nameInput).toHaveValue('铁')
   await page.keyboard.press('Enter')
+  // 起始段落被其它段落链接：编辑器先给出链接更新预览，确认后才改名
+  await page.waitForSelector('dialog[open]')
+  await page.click('dialog[open] button:has-text("改名并更新链接")')
   expect(await waitForProjectText(page, '"name":"铁"')).toBe(true)
 })
 

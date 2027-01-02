@@ -18,6 +18,8 @@ import ConditionPanel from '@/components/editor/ConditionPanel.vue'
 import MacroPanel from '@/components/editor/MacroPanel.vue'
 import TemplatePanel from '@/components/editor/TemplatePanel.vue'
 import CheckPanel from '@/components/editor/CheckPanel.vue'
+import RenameDialog from '@/components/passage/RenameDialog.vue'
+import { planRename, applyRename } from '@/services/passageLinks'
 
 const { t } = useI18n()
 const story = storyData()
@@ -27,6 +29,7 @@ const editorRef = ref(null)
 const activePanel = ref('')
 const snippet = ref({ active: false, hasNext: false, hasPrev: false })
 const modalTab = ref('tags')
+const renameOpen = ref(false)
 
 const project = computed(() => story.story.find((item) => item.ifid === route.params.id) || null)
 const passage = computed(() => (project.value ? project.value.passage.find((p) => p.pid === route.params.pid) || null : null))
@@ -56,15 +59,29 @@ function setName() {
     nameInput.value = name
     return
   }
-  const exists = project.value.passage.some((p) => p !== passage.value && p.name === name)
-  if (exists) {
+  const plan = planRename(project.value, passage.value.pid, name)
+  if (!plan.ok) {
     toast.error(t('editor.nameInvalid'))
     return
   }
-  passage.value.name = name
+  // 有静态链接指向旧名称时先给出预览，由作者决定是否更新
+  if (plan.changes.length > 0) {
+    renameOpen.value = true
+    return
+  }
+  applyRename(project.value, passage.value.pid, name, { updateLinks: false })
   nameInput.value = name
   touch()
   toast.success(t('editor.renamed'))
+}
+
+function onRename(payload) {
+  if (!passage.value) return
+  const result = applyRename(project.value, passage.value.pid, payload.name, { updateLinks: payload.updateLinks })
+  if (!result.ok) return
+  nameInput.value = result.name
+  touch()
+  toast.success(result.updated > 0 ? t('passage.renamedUpdated', { count: result.updated }) : t('editor.renamed'))
 }
 
 const getView = () => (editorRef.value ? editorRef.value.view : null)
@@ -165,6 +182,8 @@ const openModal = (id) => {
     <div v-else class="flex-1 flex items-center justify-center p-4">
       <button class="btn min-h-[44px]" @click="$router.back()">{{ $t('common.back') }}</button>
     </div>
+
+    <RenameDialog v-model:open="renameOpen" :story="project" :pid="passage ? passage.pid : ''" :proposed-name="nameInput" @confirm="onRename" />
 
     <dialog id="additional-modal" class="modal modal-bottom sm:modal-middle">
       <div class="modal-box p-4">
