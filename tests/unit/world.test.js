@@ -181,7 +181,7 @@ test('地点层级：按深度优先展开，成环与父节点缺失的地点�
   assert.deepEqual(flat.filter((item) => item.detached).map((item) => item.entity.name).sort(), ['环乙', '环甲'])
   assert.deepEqual(locationPath(world, 'market').map((l) => l.name), ['黑鸦领', '中心城镇', '集市'])
   assert.deepEqual(locationPath(world, 'ring-a').map((l) => l.name), ['环乙', '环甲'])
-  assert.deepEqual(worldCounts(world), { locations: 7, npcs: 0, attributes: 0, quests: 0, items: 0 })
+  assert.deepEqual(worldCounts(world), { locations: 7, npcs: 0, attributes: 0, quests: 0, items: 0, factions: 0, worldStates: 0, events: 0 })
 })
 
 test('关联查询：段落反查与失效引用', () => {

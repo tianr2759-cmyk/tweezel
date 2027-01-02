@@ -21,6 +21,9 @@ import StagesEditor from '@/components/world/StagesEditor.vue'
 import ItemTemplatesEditor from '@/components/world/ItemTemplatesEditor.vue'
 import ItemExportDialog from '@/components/world/ItemExportDialog.vue'
 import RegionMap from '@/components/world/RegionMap.vue'
+import FactionRelationsEditor from '@/components/world/FactionRelationsEditor.vue'
+import TimeSettings from '@/components/world/TimeSettings.vue'
+import EventTemplatePanel from '@/components/world/EventTemplatePanel.vue'
 
 const { t } = useI18n()
 const story = storyData()
@@ -31,7 +34,7 @@ const project = computed(() => story.story.find((item) => item.ifid === route.pa
 const world = ref(null)
 watch(project, (value) => { world.value = value ? ensureWorld(value) : null }, { immediate: true })
 
-const TABS = [...COLLECTION_TABS, 'map', 'passages']
+const TABS = [...COLLECTION_TABS, 'time', 'map', 'passages']
 const PASSAGE_ROW_LIMIT = 200
 const tab = ref('locations')
 const search = ref('')
@@ -83,6 +86,7 @@ const passageRows = computed(() => {
 })
 
 const tabLabel = (id) => {
+  if (id === 'time') return t('world.time.title')
   if (id === 'map') return t('world.map.title')
   if (id === 'passages') return t('world.tabPassages')
   return t(ENTITY_SCHEMAS[id].labelKey)
@@ -108,6 +112,9 @@ function subtitle(entity) {
   if (tab.value === 'attributes') return [t('world.kind.' + entity.kind), entity.variable].filter(Boolean).join(' · ')
   if (tab.value === 'quests') return [t('world.type.' + entity.type), t('world.stageCount', { count: entity.stages.length })].join(' · ')
   if (tab.value === 'items') return [entity.category, entity.rarity].filter(Boolean).join(' · ')
+  if (tab.value === 'worldStates') return entity.variable
+  if (tab.value === 'events') return t('world.eventKind.' + entity.kind)
+  if (tab.value === 'factions') return entity.description
   return ''
 }
 
@@ -124,6 +131,17 @@ function applyItemConfig(next) {
   if (!world.value) return
   world.value.itemConfig = next
   touch()
+}
+
+function applyTime(next) {
+  if (!world.value) return
+  world.value.time = next
+}
+
+function applyNpcTime(payload) {
+  if (!world.value || !payload) return
+  const npc = world.value.npcs.find((item) => item.id === payload.id)
+  if (npc) npc[payload.key] = payload.value
 }
 
 const passageName = (pid) => {
@@ -236,6 +254,9 @@ function openEntity(link) {
             <ItemTemplatesEditor v-model="selected.templates" @change="touch" />
           </section>
 
+          <FactionRelationsEditor v-if="tab === 'factions'" v-model="selected.relations" :options="optionsFor('factions', selected.id)" @change="touch" />
+          <EventTemplatePanel v-if="tab === 'events'" v-model="world.eventTemplates" :event="selected" @change="touch" />
+
           <section class="mt-4">
             <h2 class="font-semibold text-sm mb-1">{{ t('world.passages.title') }}</h2>
             <p class="text-xs opacity-70 mb-2">{{ t('world.passages.count', { count: selected.passages.length }) }}</p>
@@ -274,6 +295,10 @@ function openEntity(link) {
 
       <template v-else-if="tab === 'map'">
         <RegionMap :world="world" :project="project" @change="touch" />
+      </template>
+
+      <template v-else-if="tab === 'time'">
+        <TimeSettings :time="world.time" :npcs="world.npcs" @update:time="applyTime" @update:npc="applyNpcTime" @change="touch" />
       </template>
 
       <template v-else-if="tab === 'passages'">

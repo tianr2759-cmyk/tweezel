@@ -366,6 +366,9 @@ export default {
     tabQuests: 'Quests',
     tabPassages: 'Passages',
     tabItems: 'Items',
+    tabFactions: 'Factions',
+    tabWorldStates: 'World state',
+    tabEvents: 'Events',
     search: 'Search name, id, description or tags',
     empty: 'Nothing here yet.',
     add: 'Add',
@@ -415,7 +418,17 @@ export default {
       itemCategory: 'Category',
       itemPrice: 'Price',
       itemWeight: 'Weight',
-      itemRarity: 'Rarity'
+      itemRarity: 'Rarity',
+      businessHours: 'Opening hours',
+      eventKind: 'Event type',
+      trigger: 'Trigger condition',
+      timeCondition: 'Time condition',
+      locationCondition: 'Location condition',
+      npcCondition: 'Character condition',
+      prerequisiteEvents: 'Prerequisite events',
+      effects: 'Possible effects',
+      relationTarget: 'Other faction',
+      standing: 'Standing'
     },
     kind: { attribute: 'Attribute', skill: 'Skill' },
     type: { main: 'Main', side: 'Side', hidden: 'Hidden', repeatable: 'Repeatable' },
@@ -518,6 +531,37 @@ export default {
       output: 'Generated code',
       download: 'Download',
       notWritten: 'Generated code is never written into the project and never overwrites your existing item database. Copy it wherever you need it.'
+    },
+    eventKind: { time: 'Time', festival: 'Festival', region: 'Regional event', quest: 'Quest deadline', random: 'Random event', other: 'Other' },
+    time: {
+      title: 'Time & world',
+      hint: 'This only records your own time and world rules; the editor does not introduce a unified time system or world simulator.',
+      settings: 'Time and date',
+      variable: 'Variable or expression',
+      format: 'How time is recorded',
+      start: 'Starting time',
+      notes: 'Author notes',
+      npc: 'NPC schedules and opening hours',
+      npcHint: 'Review and edit them here; they can also be filled in on each character.',
+      noNpc: 'No characters yet.'
+    },
+    factions: {
+      relations: 'Faction relations',
+      add: 'Add relation',
+      empty: 'No relations yet.'
+    },
+    templates: {
+      title: 'Condition and event templates',
+      hint: 'Templates are yours to define. The placeholders below refer to the current event; a placeholder may carry a default used when the event leaves it empty.',
+      name: 'Template name',
+      code: 'Template code',
+      add: 'Add template',
+      generate: 'Generate',
+      output: 'Generated code',
+      copy: 'Copy',
+      copied: 'Copied',
+      download: 'Download',
+      notWritten: 'Generated code is never written into the project and never changes existing story code.'
     }
   }
 }

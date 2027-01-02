@@ -366,6 +366,9 @@ export default {
     tabQuests: '任务',
     tabPassages: '段落',
     tabItems: '物品',
+    tabFactions: '势力',
+    tabWorldStates: '世界状态',
+    tabEvents: '事件',
     search: '搜索名称、标识、描述或标签',
     empty: '还没有资料。',
     add: '新建',
@@ -415,7 +418,17 @@ export default {
       itemCategory: '类别',
       itemPrice: '价格',
       itemWeight: '重量',
-      itemRarity: '稀有度'
+      itemRarity: '稀有度',
+      businessHours: '营业时间',
+      eventKind: '事件类型',
+      trigger: '触发条件',
+      timeCondition: '时间条件',
+      locationCondition: '地点条件',
+      npcCondition: '人物条件',
+      prerequisiteEvents: '前置事件',
+      effects: '可能产生的影响',
+      relationTarget: '对方势力',
+      standing: '关系或态度'
     },
     kind: { attribute: '基础属性', skill: '技能' },
     type: { main: '主线', side: '支线', hidden: '隐藏', repeatable: '可重复' },
@@ -518,6 +531,37 @@ export default {
       output: '生成的代码',
       download: '下载',
       notWritten: '生成的代码不会写入工程，也不会覆盖你已有的物品数据库；请自行复制到需要的位置。'
+    },
+    eventKind: { time: '时间', festival: '节日', region: '地区事件', quest: '任务期限', random: '随机事件', other: '其它' },
+    time: {
+      title: '时间与世界',
+      hint: '这里只记录你自己的时间与世界规则；编辑器不引入统一的时间系统或世界模拟器。',
+      settings: '时间与日期',
+      variable: '对应变量或表达式',
+      format: '记录方式',
+      start: '开局时间',
+      notes: '作者备注',
+      npc: 'NPC 日程与营业时间',
+      npcHint: '在这里集中查看与修改；也可以在人物详情里填写。',
+      noNpc: '还没有人物。'
+    },
+    factions: {
+      relations: '势力关系',
+      add: '添加关系',
+      empty: '还没有关系。'
+    },
+    templates: {
+      title: '条件与事件模板',
+      hint: '模板由你自己定义，可用下面的占位符引用当前事件；占位符可以带默认值，事件没有填写时使用默认值。',
+      name: '模板名称',
+      code: '模板代码',
+      add: '添加模板',
+      generate: '生成',
+      output: '生成的代码',
+      copy: '复制',
+      copied: '已复制',
+      download: '下载',
+      notWritten: '生成的代码不会写入工程，也不会改变任何已有的剧情代码。'
     }
   }
 }

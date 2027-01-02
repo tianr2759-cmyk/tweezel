@@ -5,14 +5,15 @@
 //   3. 这里只做编辑阶段的资料管理：不生成、不修改任何剧情代码，也不改变游戏内的地图或任务逻辑。
 
 export const WORLD_VERSION = 1
-export const COLLECTIONS = ['locations', 'npcs', 'attributes', 'quests', 'items']
+export const COLLECTIONS = ['locations', 'npcs', 'attributes', 'quests', 'items', 'factions', 'worldStates', 'events']
 export const LINK_KINDS = ['road', 'indoor', 'special']
 export const QUEST_TYPES = ['main', 'side', 'hidden', 'repeatable']
 export const ATTRIBUTE_KINDS = ['attribute', 'skill']
+export const EVENT_KINDS = ['time', 'festival', 'region', 'quest', 'random', 'other']
 // 物品可以导出到游戏里的字段。作者可以只导出其中一部分。
 export const ITEM_FIELDS = ['name', 'description', 'category', 'price', 'weight', 'rarity']
 
-const PREFIX = { locations: 'loc', npcs: 'npc', attributes: 'attr', quests: 'quest', items: 'item' }
+const PREFIX = { locations: 'loc', npcs: 'npc', attributes: 'attr', quests: 'quest', items: 'item', factions: 'fac', worldStates: 'state', events: 'evt' }
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const asString = (v, fallback = '') => (typeof v === 'string' ? v : fallback)
@@ -73,6 +74,43 @@ function asAttrs(v) {
 function asItemTemplates(v) {
   if (!Array.isArray(v)) return []
   return v.filter(isPlainObject).map((item) => ({ name: asString(item.name), code: asString(item.code) }))
+}
+
+// 势力关系：对方势力 + 关系或态度 + 备注。尚未选择对方的行保留为空目标。
+function normalizeRelations(v) {
+  if (!Array.isArray(v)) return []
+  const out = []
+  const seen = new Set()
+  for (const raw of v) {
+    if (!isPlainObject(raw)) continue
+    const toId = asId(raw.toId) || ''
+    if (toId && seen.has(toId)) continue
+    if (toId) seen.add(toId)
+    out.push({ toId, standing: asString(raw.standing), note: asString(raw.note) })
+  }
+  return out
+}
+
+// 事件的条件代码与事件模板：名称 + 代码。模板由作者定义，只作为资料保存。
+function normalizeEventTemplates(v) {
+  if (!Array.isArray(v)) return []
+  return v.filter(isPlainObject).map((item) => ({ name: asString(item.name), code: asString(item.code) }))
+}
+
+// 时间与日期的记录方式。只描述作者自己的规则，不引入统一的时间系统。
+export function defaultTimeConfig() {
+  return { variable: '', format: '', start: '', notes: '' }
+}
+
+export function normalizeTimeConfig(raw) {
+  const source = isPlainObject(raw) ? raw : {}
+  return {
+    ...source,
+    variable: asString(source.variable),
+    format: asString(source.format),
+    start: asString(source.start),
+    notes: asString(source.notes)
+  }
 }
 
 export function defaultItemConfig() {
@@ -214,6 +252,7 @@ export function normalizeEntity(collection, raw) {
       background: asString(raw.background),
       traits: asString(raw.traits),
       schedule: asString(raw.schedule),
+      businessHours: asString(raw.businessHours),
       relatedNpcIds: asIdList(raw.relatedNpcIds),
       questIds: asIdList(raw.questIds)
     }
@@ -258,6 +297,38 @@ export function normalizeEntity(collection, raw) {
       templates: asItemTemplates(raw.templates)
     }
   }
+  if (collection === 'factions') {
+    return {
+      ...raw,
+      ...common,
+      description: asString(raw.description),
+      relations: normalizeRelations(raw.relations)
+    }
+  }
+  if (collection === 'worldStates') {
+    return {
+      ...raw,
+      ...common,
+      variable: asString(raw.variable),
+      initial: asString(raw.initial),
+      description: asString(raw.description)
+    }
+  }
+  if (collection === 'events') {
+    return {
+      ...raw,
+      ...common,
+      kind: EVENT_KINDS.includes(raw.kind) ? raw.kind : 'other',
+      trigger: asString(raw.trigger),
+      timeCondition: asString(raw.timeCondition),
+      locationCondition: asString(raw.locationCondition),
+      npcCondition: asString(raw.npcCondition),
+      prerequisiteIds: asIdList(raw.prerequisiteIds),
+      effects: asString(raw.effects),
+      locationIds: asIdList(raw.locationIds),
+      npcIds: asIdList(raw.npcIds)
+    }
+  }
   return { ...raw, ...common }
 }
 
@@ -269,7 +340,12 @@ export function emptyWorld() {
     attributes: [],
     quests: [],
     items: [],
-    itemConfig: defaultItemConfig()
+    factions: [],
+    worldStates: [],
+    events: [],
+    itemConfig: defaultItemConfig(),
+    time: defaultTimeConfig(),
+    eventTemplates: []
   }
 }
 
@@ -291,6 +367,8 @@ export function normalizeWorld(raw) {
     world[collection] = out
   }
   world.itemConfig = normalizeItemConfig(source.itemConfig)
+  world.time = normalizeTimeConfig(source.time)
+  world.eventTemplates = normalizeEventTemplates(source.eventTemplates)
   return world
 }
 
@@ -350,13 +428,23 @@ export function deleteEntity(world, collection, id) {
       }
     }
     for (const quest of world.quests) quest.locationIds = drop(quest.locationIds)
+    for (const event of world.events || []) event.locationIds = drop(event.locationIds)
   } else if (collection === 'npcs') {
     for (const npc of world.npcs) npc.relatedNpcIds = drop(npc.relatedNpcIds)
     for (const location of world.locations) location.npcIds = drop(location.npcIds)
     for (const quest of world.quests) quest.npcIds = drop(quest.npcIds)
+    for (const event of world.events || []) event.npcIds = drop(event.npcIds)
   } else if (collection === 'quests') {
     for (const location of world.locations) location.questIds = drop(location.questIds)
     for (const npc of world.npcs) npc.questIds = drop(npc.questIds)
+  } else if (collection === 'events') {
+    for (const event of world.events || []) event.prerequisiteIds = drop(event.prerequisiteIds)
+  } else if (collection === 'factions') {
+    for (const faction of world.factions || []) {
+      const before = faction.relations.length
+      faction.relations = faction.relations.filter((relation) => relation.toId !== id)
+      cleaned += before - faction.relations.length
+    }
   }
   return { removed: 1, cleaned }
 }
